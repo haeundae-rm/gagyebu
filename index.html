@@ -95,7 +95,7 @@ input[type=checkbox]{accent-color:var(--ink)}
 <div id="app"></div>
 <script type="module">
 const K = 'gagyebu.v1';
-const APPV = '2026.12.06-13';
+const APPV = '2026.12.06-14';
 // 새 버전이 올라오면 저절로 새로 불러오기 (GitHub 주소는 10분까지 예전 화면을 기억함)
 async function checkVer() {
   try {
@@ -275,7 +275,7 @@ function home() {
   return `${mnav(mLabel(m))}<button class="ib" data-a="go" data-s="more" aria-label="설정" style="font-size:18px">⋯</button></div>
   <div class="mu" style="font-size:14px;margin-top:12px">이번 달 쓴 돈</div>
   <div class="sr big">${won(monthOut(m))}<span style="font-size:20px;margin-left:4px">원</span></div>
-  <div class="two"><div><div class="sub" style="display:flex;justify-content:space-between;padding-right:12px"><span>수입</span><span id="incT">${won(monthIn(m))}원</span></div>${S.income.map((c, i) => { const v = tot(inM(m).filter(e => e.kind === 'in' && e.cat === c)); return `<label class="incr"><span>${esc(c)}</span><input inputmode="numeric" autocomplete="off" data-inc="${i}" value="${v ? won(v) : ''}" placeholder="0" aria-label="${esc(c)} 수입"></label>`; }).join('')}</div><div><div class="sub">고정 지출 남은 것</div><div class="sr" style="color:var(--ac)">${won(fixedLeft(m))}원</div></div></div>
+  <div class="two"><div><div class="sub" style="display:flex;justify-content:space-between;padding-right:12px"><span>수입</span><span id="incT" class="sr" style="color:var(--ink);font-weight:700;font-size:14px">${won(monthIn(m))}원</span></div>${S.income.map((c, i) => { const v = tot(inM(m).filter(e => e.kind === 'in' && e.cat === c)); return `<label class="incr"><span>${esc(c)}</span><input inputmode="numeric" autocomplete="off" data-inc="${i}" value="${v ? won(v) : ''}" placeholder="0" aria-label="${esc(c)} 수입"></label>`; }).join('')}</div><div><div class="sub">고정 지출 남은 것</div><div class="sr" style="color:var(--ac)">${won(fixedLeft(m))}원</div></div></div>
   <div class="sec"><b>생활비 예산</b><button class="lnk" data-a="go" data-s="budget">자세히 ›</button></div>
   ${env(S.on.n, catSum(m, '쿠팡'), S.on.a)}${env('오프라인', offUsed(m), offT())}
   <div class="sec"><b>다가오는 고정 지출</b><button class="lnk" data-a="go" data-s="fixed">전체 ›</button></div>

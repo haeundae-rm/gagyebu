@@ -94,7 +94,7 @@ input[type=checkbox]{accent-color:var(--ink)}
 <div id="app"></div>
 <script type="module">
 const K = 'gagyebu.v1';
-const APPV = '2026.12.06-11';
+const APPV = '2026.12.06-12';
 // 새 버전이 올라오면 저절로 새로 불러오기 (GitHub 주소는 10분까지 예전 화면을 기억함)
 async function checkVer() {
   try {
@@ -182,7 +182,7 @@ function unPaid(fid, m) {
   if (eid) { S.entries = S.entries.filter(x => x.id !== eid); delEntry(eid); }
   delete dn[fid]; S.done[m] = dn; saveMeta();
 }
-const busy = () => V.scr === 'write' || V.scr === 'fxEdit' || !!V.nf || (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName));
+const busy = () => V.scr === 'write' || V.scr === 'inc' || V.scr === 'fxEdit' || !!V.nf || (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName));
 
 async function startFb() {
   const [A, AU, FS] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')]);
@@ -417,7 +417,29 @@ function more() {
   <button class="danger" data-a="reset">모두 지우고 처음 상태로</button>`;
 }
 
-const SCR = {home, list, write, fixed, budget, stats, more, vary, fxEdit};
+function inc() {
+  const m = V.m, es = inM(m).filter(e => e.kind === 'in');
+  const rows = S.income.map((c, i) => `<label class="fld"><span style="font-size:16px">${esc(c)}</span><span style="display:flex;align-items:baseline;gap:4px"><input inputmode="numeric" autocomplete="off" data-inc="${i}" value="${won(tot(es.filter(e => e.cat === c))) === '0' ? '' : won(tot(es.filter(e => e.cat === c)))}" placeholder="0" class="sr" style="text-align:right;font-size:20px;width:150px"><span class="mu">원</span></span></label>`).join('');
+  const etc = tot(es.filter(e => !S.income.includes(e.cat)));
+  return `<div class="hd"><button class="ib" data-a="close" aria-label="닫기">×</button><h2 class="sr">${+m.slice(5)}월 수입</h2><span style="width:44px"></span></div>
+  <div style="margin-top:12px;border-top:1px solid var(--ln)">${rows}</div>
+  ${etc ? `<div class="sub" style="margin-top:10px">그 전에 적은 수입 ${won(etc)}원도 합계에 들어가 있어요.</div>` : ''}
+  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:24px"><b>합계</b><span class="sr" id="incT" style="font-size:24px;font-weight:700">${won(monthIn(m))}원</span></div>
+  <div class="sub" id="incS" style="margin-top:14px;text-align:center">금액을 넣으면 바로 저장돼요.</div>`;
+}
+let incTm = null;
+function setInc(i, v) {
+  const m = V.m, c = S.income[i], id = 'inc_' + m + '_' + i;
+  S.entries.filter(e => e.kind === 'in' && e.cat === c && ym(e.date) === m && e.id !== id).forEach(e => { delEntry(e.id); });
+  S.entries = S.entries.filter(e => !(e.kind === 'in' && e.cat === c && ym(e.date) === m && e.id !== id));
+  let x = S.entries.find(e => e.id === id);
+  if (!v) { if (x) { S.entries = S.entries.filter(e => e.id !== id); delEntry(id); } }
+  else if (x) { x.amt = v; x.t = Date.now(); putEntry(x); }
+  else { x = {id, t:Date.now(), kind:'in', amt:v, cat:c, date:m + '-01', store:'', memo:''}; S.entries.push(x); putEntry(x); }
+  const t = document.getElementById('incT'); if (t) t.textContent = won(monthIn(m)) + '원';
+  const st = document.getElementById('incS'); if (st) st.textContent = '저장했어요 ✓';
+}
+const SCR = {inc, home, list, write, fixed, budget, stats, more, vary, fxEdit};
 const app = document.getElementById('app');
 let lastScr = '';
 function render() {
@@ -427,7 +449,7 @@ function render() {
   else if (!LOCAL && AUTH === 'out') body = loginScr();
   else if (!LOCAL && DENIED) body = deniedScr();
   else if (!READY) body = waitScr('가계부를 불러오고 있어요');
-  else { body = SCR[V.scr](); tab = V.scr !== 'write' && V.scr !== 'fxEdit'; }
+  else { body = SCR[V.scr](); tab = V.scr !== 'write' && V.scr !== 'fxEdit' && V.scr !== 'inc'; }
   app.innerHTML = `<main class="wrap">${body}</main>${tab ? tabs() : ''}`;
   if (lastScr !== V.scr) { window.scrollTo(0, 0); lastScr = V.scr; }
 }
@@ -467,11 +489,13 @@ function parseSms(t) {
 }
 
 document.addEventListener('input', e => {
+  if (e.target.dataset.inc) { const t = e.target, v = num(t.value); t.value = v ? won(v) : ''; clearTimeout(incTm); incTm = setTimeout(() => setInc(+t.dataset.inc, v), 500); return; }
   if (e.target.id === 'amt' || e.target.dataset.b || e.target.id === 'na' || e.target.id === 'nam' || e.target.id === 'xa') {
     const v = num(e.target.value); e.target.value = v ? won(v) : '';
   }
 });
 document.addEventListener('change', e => {
+  if (e.target.dataset.inc) { clearTimeout(incTm); setInc(+e.target.dataset.inc, num(e.target.value)); return; }
   const k = e.target.dataset.b;
   if (k) {
     const v = num(e.target.value);
@@ -493,7 +517,7 @@ document.addEventListener('click', e => {
   if (a === 'go') { V.scr = b.dataset.s; V.fedit = V.bedit = false; V.nf = null; }
   else if (a === 'mprev') V.m = shift(V.m, -1);
   else if (a === 'mnext') V.m = shift(V.m, 1);
-  else if (a === 'addin') { V.prev = V.scr; V.form = newForm(); V.form.kind = 'in'; V.form.cat = (S.income || [])[0] || ''; V.sms = false; V.scr = 'write'; setTimeout(() => { const i = document.getElementById('amt'); if (i) i.focus(); }, 50); }
+  else if (a === 'addin') { V.prev = V.scr; V.scr = 'inc'; }
   else if (a === 'plus') { V.prev = V.scr; V.form = newForm(); V.sms = false; V.scr = 'write'; }
   else if (a === 'close') V.scr = V.prev;
   else if (a === 'kind') { f.kind = b.dataset.k; f.cat = ''; }

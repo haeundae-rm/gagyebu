@@ -78,6 +78,11 @@ textarea{width:100%;min-height:96px;border:1px solid var(--ln);border-radius:10p
 .add{display:grid;grid-template-columns:64px 1fr 100px;gap:8px;margin-top:12px}
 .add input:nth-child(2){text-align:left}
 input[type=checkbox]{accent-color:var(--ink)}
+.sw{width:54px;height:44px;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;flex:none}
+.sw i{display:block;width:46px;height:28px;border-radius:14px;background:#D3CCBF;position:relative;transition:background .15s}
+.sw i::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+.sw.on i{background:#4E8A62}.sw.on i::after{left:21px}
+.off .fl{opacity:.4}
 </style>
 </head>
 <body>
@@ -207,7 +212,7 @@ const offT = () => S.off.reduce((t, o) => t + o.a, 0);
 const offItemUsed = (m, o) => catSum(m, o.cat === '여유' ? '기타' : o.cat);
 const offUsed = m => S.off.reduce((t, o) => t + offItemUsed(m, o), 0);
 const doneOf = m => S.done[m] || {};
-const fixedLeft = m => S.fixed.filter(f => !f.remind && !doneOf(m)[f.id]).reduce((t, f) => t + f.a, 0);
+const fixedLeft = m => S.fixed.filter(f => !f.remind && !f.off && !doneOf(m)[f.id]).reduce((t, f) => t + f.a, 0);
 const fixedSorted = () => [...S.fixed].sort((a, b) => (a.d || 99) - (b.d || 99));
 const byDate = (a, b) => b.date.localeCompare(a.date) || (b.t || 0) - (a.t || 0);
 
@@ -235,7 +240,7 @@ function rowE(e) {
 
 function home() {
   const m = V.m, isCur = m === ym(today()), td = +today().slice(8), dn = doneOf(m);
-  const up = fixedSorted().filter(f => f.d > 0 && !dn[f.id] && (!isCur || f.d >= td)).slice(0, 3);
+  const up = fixedSorted().filter(f => f.d > 0 && !f.off && !dn[f.id] && (!isCur || f.d >= td)).slice(0, 3);
   const rec = inM(m).sort(byDate).slice(0, 5);
   return `${mnav(mLabel(m))}<button class="ib" data-a="go" data-s="more" aria-label="설정" style="font-size:18px">⋯</button></div>
   <div class="mu" style="font-size:14px;margin-top:12px">이번 달 쓴 돈</div>
@@ -287,13 +292,14 @@ function write() {
 
 function fixed() {
   const m = V.m, dn = doneOf(m);
-  const total = S.fixed.filter(f => !f.remind).reduce((t, f) => t + f.a, 0);
+  const total = S.fixed.filter(f => !f.remind && !f.off).reduce((t, f) => t + f.a, 0);
   const rows = fixedSorted().map(f => {
     const done = dn[f.id];
-    const right = V.fedit ? `<button class="sm" data-a="fdel" data-id="${f.id}" aria-label="${esc(f.n)} 지우기">지우기</button>`
-      : f.remind ? '' : done ? `<button class="sm" style="border-color:var(--ln);color:var(--mu)" data-a="undo" data-id="${f.id}">취소</button>`
+    const sw = `<button class="sw ${f.off ? '' : 'on'}" role="switch" aria-checked="${f.off ? 'false' : 'true'}" aria-label="${esc(f.n)} 켜기·끄기" data-a="ftog" data-id="${f.id}"><i></i></button>`;
+    const act = V.fedit ? `<button class="sm" data-a="fdel" data-id="${f.id}" aria-label="${esc(f.n)} 지우기">지우기</button>`
+      : (f.remind || f.off) ? '' : done ? `<button class="sm" style="border-color:var(--ln);color:var(--mu)" data-a="undo" data-id="${f.id}">취소</button>`
       : `<button class="sm" data-a="pay" data-id="${f.id}">냈어요</button>`;
-    return `<div class="row ${done ? 'paid' : ''}"><span style="display:flex;align-items:center;gap:10px;min-width:0"><span class="d" ${done ? 'style="background:var(--ln);border-color:var(--ln)"' : ''}>${done ? '✓' : (f.d || '매달')}</span><span>${esc(f.n)}${f.chk ? '<span class="tag">확인 필요</span>' : ''}${f.vary ? '<span class="sub" style="display:block">달마다 다름</span>' : ''}</span></span><span style="display:flex;align-items:center;gap:8px"><span class="sr" style="white-space:nowrap">${f.remind ? '알림' : (f.vary ? '약 ' : '') + won(f.a)}</span>${right}</span></div>`;
+    return `<div class="row ${done ? 'paid' : ''} ${f.off ? 'off' : ''}"><span class="fl" style="display:flex;align-items:center;gap:10px;min-width:0"><span class="d" ${done ? 'style="background:var(--ln);border-color:var(--ln)"' : ''}>${done ? '✓' : (f.d || '매달')}</span><span style="min-width:0"><span style="display:block">${esc(f.n)}${f.chk ? '<span class="tag">확인 필요</span>' : ''}</span><span class="sub sr" style="display:block;font-size:13px">${f.remind ? '알림만' : (f.vary ? '약 ' : '') + won(f.a) + '원'}${f.vary ? ' · 달마다 다름' : ''}${f.off ? ' · 꺼 둠' : ''}</span></span></span><span style="display:flex;align-items:center;gap:4px">${act}${V.fedit ? '' : sw}</span></div>`;
   }).join('');
   return `${mnav((+m.slice(5)) + '월 고정 지출')}<button class="lnk" style="padding-right:12px" data-a="fedit">${V.fedit ? '다 했어요' : '편집'}</button></div>
   <div class="two"><div><div class="sub">매달 나가는 돈</div><div class="sr">${won(total)}원</div></div><div><div class="sub">이번 달 남은 것</div><div class="sr" style="color:var(--ac)">${won(fixedLeft(m))}원</div></div></div>
@@ -305,7 +311,7 @@ function fixed() {
   <label class="fld"><span class="mu">달마다 금액이 달라요</span><input type="checkbox" id="nv" style="flex:none;width:22px;height:22px"></label>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="danger" style="border-color:var(--ln);color:var(--mu)" data-a="fnew">닫기</button><button class="main" style="height:46px;margin-top:10px" data-a="fadd">더하기</button></div></div>`
   : `<button class="ghost" style="border-style:solid" data-a="fnew">+ 고정 지출 더하기</button>`}
-  <div class="sub" style="margin-top:14px;line-height:1.6">「냈어요」를 누르면 금액이 채워진 내역 쓰기가 열려요. 관리비처럼 달마다 다른 건 금액만 고쳐서 저장하세요.</div>`;
+  <div class="sub" style="margin-top:14px;line-height:1.6">오른쪽 스위치를 끄면 그 줄은 목록에 남지만 합계에서 빠져요. 아예 지우려면 위 「편집」을 누르세요.<br>「냈어요」를 누르면 금액이 채워진 내역 쓰기가 열려요.</div>`;
 }
 
 function budget() {
@@ -508,6 +514,7 @@ document.addEventListener('click', e => {
     S.notes = S.notes.filter(x => x !== n); save();
   }
   else if (a === 'fedit') V.fedit = !V.fedit;
+  else if (a === 'ftog') { const x = S.fixed.find(y => y.id === b.dataset.id); if (x.off) delete x.off; else x.off = 1; save(); toast(x.off ? '「' + x.n + '」 껐어요. 계산에서 빠져요' : '「' + x.n + '」 다시 켰어요'); }
   else if (a === 'fnew') V.fnew = !V.fnew;
   else if (a === 'bedit') V.bedit = !V.bedit;
   else if (a === 'fdel') {

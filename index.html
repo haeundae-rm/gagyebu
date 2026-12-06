@@ -82,7 +82,11 @@ input[type=checkbox]{accent-color:var(--ink)}
 .sw i{display:block;width:46px;height:28px;border-radius:14px;background:#D3CCBF;position:relative;transition:background .15s}
 .sw i::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
 .sw.on i{background:#4E8A62}.sw.on i::after{left:21px}
-.off .fl{opacity:.4}
+.off .fl,.off .dc{opacity:.4}
+.frow{gap:4px;padding:6px 0}
+.dc{width:44px;height:44px;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;flex:none;margin-left:-8px}
+.d.dn{background:#4E8A62;border-color:#4E8A62;color:#fff;font-size:14px}
+.fo{flex:1;min-width:0;border:0;background:none;text-align:left;padding:6px 0;font-size:14px;color:inherit}
 </style>
 </head>
 <body>
@@ -153,7 +157,18 @@ function saveMeta() {
 function putEntry(e) { if (LOCAL) return saveMeta(); fb.setDoc(fb.doc(fb.db, 'entries', e.id), e).catch(oops); }
 function delEntry(id) { if (LOCAL) return saveMeta(); fb.deleteDoc(fb.doc(fb.db, 'entries', id)).catch(oops); }
 const save = saveMeta;
-const busy = () => V.scr === 'write' || !!V.nf || (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName));
+function markPaid(x, m) {
+  const day = x.d ? Math.min(x.d, lastDay(m)) : (m === ym(today()) ? +today().slice(8) : 1);
+  const e = {id:uid(), t:Date.now(), kind:'out', amt:x.a, cat:'고정 지출', date:m + '-' + pad(day), store:x.n, memo:''};
+  S.entries.push(e); putEntry(e);
+  (S.done[m] = S.done[m] || {})[x.id] = e.id; saveMeta();
+}
+function unPaid(fid, m) {
+  const dn = doneOf(m), eid = dn[fid];
+  if (eid) { S.entries = S.entries.filter(x => x.id !== eid); delEntry(eid); }
+  delete dn[fid]; S.done[m] = dn; saveMeta();
+}
+const busy = () => V.scr === 'write' || V.scr === 'fxEdit' || !!V.nf || (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName));
 
 async function startFb() {
   const [A, AU, FS] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')]);
@@ -296,22 +311,30 @@ function fixed() {
   const rows = fixedSorted().map(f => {
     const done = dn[f.id];
     const sw = `<button class="sw ${f.off ? '' : 'on'}" role="switch" aria-checked="${f.off ? 'false' : 'true'}" aria-label="${esc(f.n)} 켜기·끄기" data-a="ftog" data-id="${f.id}"><i></i></button>`;
-    const act = V.fedit ? `<button class="sm" data-a="fdel" data-id="${f.id}" aria-label="${esc(f.n)} 지우기">지우기</button>`
-      : (f.remind || f.off) ? '' : done ? `<button class="sm" style="border-color:var(--ln);color:var(--mu)" data-a="undo" data-id="${f.id}">취소</button>`
-      : `<button class="sm" data-a="pay" data-id="${f.id}">냈어요</button>`;
-    return `<div class="row ${done ? 'paid' : ''} ${f.off ? 'off' : ''}"><span class="fl" style="display:flex;align-items:center;gap:10px;min-width:0"><span class="d" ${done ? 'style="background:var(--ln);border-color:var(--ln)"' : ''}>${done ? '✓' : (f.d || '매달')}</span><span style="min-width:0"><span style="display:block">${esc(f.n)}${f.chk ? '<span class="tag">확인 필요</span>' : ''}</span><span class="sub sr" style="display:block;font-size:13px">${f.remind ? '알림만' : (f.vary ? '약 ' : '') + won(f.a) + '원'}${f.vary ? ' · 달마다 다름' : ''}${f.off ? ' · 꺼 둠' : ''}</span></span></span><span style="display:flex;align-items:center;gap:4px">${act}${V.fedit ? '' : sw}</span></div>`;
+    const circ = `<button class="dc" data-a="fpay" data-id="${f.id}" aria-label="${esc(f.n)} ${done ? '냈어요 취소' : '냈어요로 표시'}"><span class="d ${done ? 'dn' : ''}">${done ? '✓' : (f.d || '매달')}</span></button>`;
+    return `<div class="row frow ${done ? 'paid' : ''} ${f.off ? 'off' : ''}">${circ}<button class="fl fo" data-a="fopen" data-id="${f.id}"><span style="display:block">${esc(f.n)}${f.chk ? '<span class="tag">확인 필요</span>' : ''}</span><span class="sub sr" style="display:block;font-size:13px">${f.remind ? '알림만' : (f.vary ? '약 ' : '') + won(f.a) + '원'}${f.vary ? ' · 달마다 다름' : ''}${done ? ' · 이번 달 냈어요' : ''}${f.off ? ' · 꺼 둠' : ''}</span></button>${sw}</div>`;
   }).join('');
-  return `${mnav((+m.slice(5)) + '월 고정 지출')}<button class="lnk" style="padding-right:12px" data-a="fedit">${V.fedit ? '다 했어요' : '편집'}</button></div>
+  return `${mnav((+m.slice(5)) + '월 고정 지출')}<span style="width:44px"></span></div>
   <div class="two"><div><div class="sub">매달 나가는 돈</div><div class="sr">${won(total)}원</div></div><div><div class="sub">이번 달 남은 것</div><div class="sr" style="color:var(--ac)">${won(fixedLeft(m))}원</div></div></div>
   ${rows}
-  ${V.fnew ? `<div class="cd"><b style="font-size:15px">고정 지출 더하기</b>
-  <label class="fld"><span class="mu">매달 며칠</span><input id="nd" inputmode="numeric" placeholder="예: 20 (날짜 없으면 비워 두기)"></label>
-  <label class="fld"><span class="mu">이름</span><input id="nn" placeholder="예: 관리비"></label>
-  <label class="fld"><span class="mu">금액</span><input id="na" inputmode="numeric" placeholder="0"></label>
-  <label class="fld"><span class="mu">달마다 금액이 달라요</span><input type="checkbox" id="nv" style="flex:none;width:22px;height:22px"></label>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="danger" style="border-color:var(--ln);color:var(--mu)" data-a="fnew">닫기</button><button class="main" style="height:46px;margin-top:10px" data-a="fadd">더하기</button></div></div>`
-  : `<button class="ghost" style="border-style:solid" data-a="fnew">+ 고정 지출 더하기</button>`}
-  <div class="sub" style="margin-top:14px;line-height:1.6">오른쪽 스위치를 끄면 그 줄은 목록에 남지만 합계에서 빠져요. 아예 지우려면 위 「편집」을 누르세요.<br>「냈어요」를 누르면 금액이 채워진 내역 쓰기가 열려요.</div>`;
+  <button class="ghost" style="border-style:solid" data-a="fnew">+ 고정 지출 더하기</button>
+  <div class="sub" style="margin-top:14px;line-height:1.7">• 왼쪽 <b>날짜 동그라미</b>를 누르면 이번 달 「냈어요」로 표시돼요.<br>• <b>이름</b>을 누르면 고치거나 지울 수 있어요.<br>• 오른쪽 <b>스위치</b>를 끄면 목록엔 남고 합계에서 빠져요.</div>`;
+}
+
+function fxEdit() {
+  const x = V.fx, m = V.m, done = x.id && doneOf(m)[x.id];
+  return `<div class="hd"><button class="ib" data-a="fclose" aria-label="닫기">×</button><h2 class="sr">${x.id ? '고정 지출 고치기' : '고정 지출 더하기'}</h2><span style="width:44px"></span></div>
+  <div style="margin-top:10px;border-top:1px solid var(--ln)">
+  <label class="fld"><span class="mu">이름</span><input id="xn" value="${esc(x.n)}" placeholder="예: 관리비"></label>
+  <label class="fld"><span class="mu">매달 며칠</span><input id="xd" inputmode="numeric" value="${x.d || ''}" placeholder="날짜 없으면 비워 두기"></label>
+  <label class="fld"><span class="mu">금액</span><input id="xa" inputmode="numeric" value="${x.a ? won(x.a) : ''}" placeholder="0"></label>
+  <label class="fld"><span class="mu">달마다 금액이 달라요</span><input type="checkbox" id="xv" ${x.vary ? 'checked' : ''} style="flex:none;width:22px;height:22px"></label>
+  <label class="fld"><span class="mu">「확인 필요」 표시</span><input type="checkbox" id="xc" ${x.chk ? 'checked' : ''} style="flex:none;width:22px;height:22px"></label>
+  <label class="fld"><span class="mu">금액 없이 알림만</span><input type="checkbox" id="xr" ${x.remind ? 'checked' : ''} style="flex:none;width:22px;height:22px"></label>
+  </div>
+  <button class="main" data-a="fsave">저장하기</button>
+  ${x.id && !x.remind ? (done ? `<button class="danger" style="border-color:var(--ln);color:var(--mu)" data-a="fundo">${+m.slice(5)}월 「냈어요」 취소</button>` : `<button class="ghost" style="border-style:solid" data-a="fsavepay">저장하고 ${+m.slice(5)}월 「냈어요」로 표시</button>`) : ''}
+  ${x.id ? '<button class="danger" data-a="fdel2">이 고정 지출 지우기</button>' : ''}`;
 }
 
 function budget() {
@@ -379,7 +402,7 @@ function more() {
   <button class="danger" data-a="reset">모두 지우고 처음 상태로</button>`;
 }
 
-const SCR = {home, list, write, fixed, budget, stats, more, vary};
+const SCR = {home, list, write, fixed, budget, stats, more, vary, fxEdit};
 const app = document.getElementById('app');
 let lastScr = '';
 function render() {
@@ -389,7 +412,7 @@ function render() {
   else if (!LOCAL && AUTH === 'out') body = loginScr();
   else if (!LOCAL && DENIED) body = deniedScr();
   else if (!READY) body = waitScr('가계부를 불러오고 있어요');
-  else { body = SCR[V.scr](); tab = V.scr !== 'write'; }
+  else { body = SCR[V.scr](); tab = V.scr !== 'write' && V.scr !== 'fxEdit'; }
   app.innerHTML = `<main class="wrap">${body}</main>${tab ? tabs() : ''}`;
   if (lastScr !== V.scr) { window.scrollTo(0, 0); lastScr = V.scr; }
 }
@@ -402,6 +425,10 @@ function grab() {
   if (V.scr === 'vary' && V.nf && document.getElementById('nt')) {
     const g = id => document.getElementById(id).value;
     Object.assign(V.nf, {title:g('nt').trim(), when:g('nw').trim(), amt:num(g('nam')), body:g('nb').trim()});
+  }
+  if (V.scr === 'fxEdit' && document.getElementById('xn')) {
+    const g = id => document.getElementById(id);
+    Object.assign(V.fx, {n:g('xn').value.trim(), d:Math.min(31, num(g('xd').value)), a:num(g('xa').value), vary:g('xv').checked ? 1 : 0, chk:g('xc').checked ? 1 : 0, remind:g('xr').checked ? 1 : 0});
   }
   if (V.scr !== 'write') return;
   const f = V.form, g = id => document.getElementById(id);
@@ -425,7 +452,7 @@ function parseSms(t) {
 }
 
 document.addEventListener('input', e => {
-  if (e.target.id === 'amt' || e.target.dataset.b || e.target.id === 'na' || e.target.id === 'nam') {
+  if (e.target.id === 'amt' || e.target.dataset.b || e.target.id === 'na' || e.target.id === 'nam' || e.target.id === 'xa') {
     const v = num(e.target.value); e.target.value = v ? won(v) : '';
   }
 });
@@ -448,7 +475,7 @@ document.addEventListener('click', e => {
   const a = b.dataset.a;
   grab();
   const f = V.form;
-  if (a === 'go') { V.scr = b.dataset.s; V.fedit = V.bedit = V.fnew = false; V.nf = null; }
+  if (a === 'go') { V.scr = b.dataset.s; V.fedit = V.bedit = false; V.nf = null; }
   else if (a === 'mprev') V.m = shift(V.m, -1);
   else if (a === 'mnext') V.m = shift(V.m, 1);
   else if (a === 'plus') { V.prev = V.scr; V.form = newForm(); V.sms = false; V.scr = 'write'; }
@@ -515,7 +542,32 @@ document.addEventListener('click', e => {
   }
   else if (a === 'fedit') V.fedit = !V.fedit;
   else if (a === 'ftog') { const x = S.fixed.find(y => y.id === b.dataset.id); if (x.off) delete x.off; else x.off = 1; save(); toast(x.off ? '「' + x.n + '」 껐어요. 계산에서 빠져요' : '「' + x.n + '」 다시 켰어요'); }
-  else if (a === 'fnew') V.fnew = !V.fnew;
+  else if (a === 'fnew') { V.fx = {n:'', d:0, a:0}; V.scr = 'fxEdit'; }
+  else if (a === 'fopen') { V.fx = {...S.fixed.find(y => y.id === b.dataset.id)}; V.scr = 'fxEdit'; }
+  else if (a === 'fclose') V.scr = 'fixed';
+  else if (a === 'fsave' || a === 'fsavepay') {
+    const x = V.fx;
+    if (!x.n) { toast('이름을 적어 주세요'); return; }
+    const clean = {id:x.id || uid(), d:x.d, n:x.n, a:x.remind ? 0 : x.a};
+    if (x.vary) clean.vary = 1; if (x.chk) clean.chk = 1; if (x.remind) clean.remind = 1;
+    const old = S.fixed.find(y => y.id === clean.id); if (old && old.off) clean.off = 1;
+    if (old) S.fixed[S.fixed.indexOf(old)] = clean; else S.fixed.push(clean);
+    if (a === 'fsavepay') markPaid(clean, V.m); else save();
+    toast(a === 'fsavepay' ? '저장하고 냈어요로 표시했어요' : '저장했어요'); V.scr = 'fixed';
+  }
+  else if (a === 'fundo') { unPaid(V.fx.id, V.m); V.scr = 'fixed'; }
+  else if (a === 'fdel2') {
+    if (!confirm('「' + V.fx.n + '」을 고정 지출에서 지울까요? (이미 적힌 내역은 남아요)')) return;
+    S.fixed = S.fixed.filter(y => y.id !== V.fx.id); save(); toast('지웠어요'); V.scr = 'fixed';
+  }
+  else if (a === 'fpay') {
+    const x = S.fixed.find(y => y.id === b.dataset.id), dn = doneOf(V.m);
+    if (dn[x.id]) { if (!confirm('「' + x.n + '」 ' + (+V.m.slice(5)) + '월 냈어요를 취소할까요?')) return; unPaid(x.id, V.m); }
+    else if (x.remind) { toast('알림만 있는 항목이에요'); return; }
+    else if (x.off) { toast('꺼 둔 항목이에요. 스위치를 먼저 켜 주세요'); return; }
+    else if (x.vary) { V.fx = {...x}; V.scr = 'fxEdit'; toast('이번 달 금액을 확인하고 「냈어요로 표시」를 눌러 주세요'); }
+    else { markPaid(x, V.m); toast('「' + x.n + '」 냈어요 (' + won(x.a) + '원)'); }
+  }
   else if (a === 'bedit') V.bedit = !V.bedit;
   else if (a === 'fdel') {
     const x = S.fixed.find(y => y.id === b.dataset.id);

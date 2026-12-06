@@ -72,6 +72,7 @@ textarea{width:100%;min-height:96px;border:1px solid var(--ln);border-radius:10p
 .e:last-child{border-bottom:0}
 .e input,.add input{width:100%;border:1px solid var(--ln);border-radius:6px;padding:6px;font:inherit;font-size:14px;text-align:right;background:#fff}
 .r{text-align:right}
+.e.e4{grid-template-columns:1fr 76px 76px 26px;gap:6px}.xdel{all:unset;cursor:pointer;width:26px;height:30px;display:flex;align-items:center;justify-content:center;color:#B8AFA3;font-size:18px}.xdel:active{color:var(--ac)}
 .e input.ei{border:0;border-radius:0;background:transparent;padding:4px 0;font-size:14px;font-family:'Noto Serif KR',serif;color:var(--ink);min-width:0}.e input.en{text-align:left;font-family:inherit;font-size:13px}.e input.ei:focus{outline:none;border-bottom:1px solid var(--ink)}.cd input.ei[data-b="on"]{field-sizing:content;min-width:2ch;width:auto;font-family:'Noto Serif KR',serif;border:0;background:transparent;font-size:14px;text-align:right;padding:2px 0;color:var(--ink)}.addrow{all:unset;cursor:pointer;display:block;padding:10px 0 4px;font-size:13px;color:var(--ac)}
 .chart{display:flex;align-items:flex-end;justify-content:space-between;height:140px;border-bottom:1px solid var(--ln);position:relative;margin-top:22px;padding:0 6px}
 .chart i{width:30px;background:#D9D3C7;border-radius:4px 4px 0 0;display:block}
@@ -96,7 +97,7 @@ input[type=checkbox]{accent-color:var(--ink)}
 <div id="app"></div>
 <script type="module">
 const K = 'gagyebu.v1';
-const APPV = '2026.12.06-17';
+const APPV = '2026.12.06-18';
 // 새 버전이 올라오면 저절로 새로 불러오기 (GitHub 주소는 10분까지 예전 화면을 기억함)
 async function checkVer() {
   try {
@@ -354,8 +355,9 @@ function budget() {
   const m = V.m, onU = catSum(m, '쿠팡'), offU = offUsed(m), T = offT();
   const amt = (key, val) => `<input class="ei sr" inputmode="numeric" autocomplete="off" data-b="${key}" value="${val ? won(val) : ''}" placeholder="0" aria-label="금액">`;
   const nm = (key, val, note) => `<span style="min-width:0"><input class="ei en" autocomplete="off" data-bn="${key}" value="${esc(val)}" placeholder="항목 이름" aria-label="항목 이름">${note ? `<span class="mu" style="display:block;font-size:11px;margin-top:-2px">${esc(note)}</span>` : ''}</span>`;
-  const offRows = S.off.map((o, i) => `<div class="e">${nm('off' + i, o.cat, o.note)}<span class="sr r" style="${offItemUsed(m, o) > o.a ? 'color:var(--ac)' : 'color:var(--mu)'}">${won(offItemUsed(m, o))}</span>${amt('off' + i, o.a)}</div>`).join('');
-  const yRows = S.yearly.map((y, i) => `<div class="e">${nm('y' + i, y.n, y.note)}${amt('y' + i, y.a)}<span class="sr r">${y.a ? '월 ' + won(Math.round(y.a / 12 / 100) * 100) : '—'}</span></div>`).join('');
+  const del = k => `<button class="xdel" data-a="bdel" data-k="${k}" aria-label="이 항목 지우기">×</button>`;
+  const offRows = S.off.map((o, i) => `<div class="e e4">${nm('off' + i, o.cat, o.note)}<span class="sr r" style="${offItemUsed(m, o) > o.a ? 'color:var(--ac)' : 'color:var(--mu)'}">${won(offItemUsed(m, o))}</span>${amt('off' + i, o.a)}${del('off' + i)}</div>`).join('');
+  const yRows = S.yearly.map((y, i) => `<div class="e e4">${nm('y' + i, y.n, y.note)}${amt('y' + i, y.a)}<span class="sr r">${y.a ? '월 ' + won(Math.round(y.a / 12 / 100) * 100) : '—'}</span>${del('y' + i)}</div>`).join('');
   const ySum = S.yearly.reduce((t, y) => t + Math.round(y.a / 12 / 100) * 100, 0);
   const add = k => `<button class="addrow" data-a="badd" data-k="${k}">+ 항목 추가</button>`;
   return `${mnav((+m.slice(5)) + '월 생활비 예산')}<span style="width:44px"></span></div>
@@ -363,11 +365,11 @@ function budget() {
   <div class="bar" style="margin-top:8px"><i class="${onU > S.on.a ? 'over' : ''}" style="width:${Math.min(100, onU / (S.on.a || 1) * 100)}%"></i></div><div class="sub">${esc(S.on.note)}</div></div>
   <div class="cd"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">오프라인</b><span class="sr" style="font-size:14px">${won(offU)} <span class="mu">/ ${won(T)}</span></span></div>
   <div class="bar" style="margin-top:8px"><i class="${offU > T ? 'over' : ''}" style="width:${Math.min(100, offU / (T || 1) * 100)}%"></i></div>
-  <div class="e mu" style="font-size:12px;margin-top:6px"><span>항목</span><span class="r">쓴 돈</span><span class="r">잡아 둔 돈</span></div>${offRows}${add('off')}</div>
+  <div class="e e4 mu" style="font-size:12px;margin-top:6px"><span>항목</span><span class="r">쓴 돈</span><span class="r">잡아 둔 돈</span><span></span></div>${offRows}${add('off')}</div>
   <div class="cd"><b style="font-size:15px">1년에 몇 번 · 미리 모아 두기</b>
-  <div class="e mu" style="font-size:12px;margin-top:6px"><span></span><span class="r">1년</span><span class="r">매달</span></div>${yRows}${add('y')}
+  <div class="e e4 mu" style="font-size:12px;margin-top:6px"><span></span><span class="r">1년</span><span class="r">매달</span><span></span></div>${yRows}${add('y')}
   <div class="sub" style="margin-top:6px">매달 ${won(ySum)}원씩 따로 모아 두면 그달에 한꺼번에 나가도 걱정 없어요.</div>
-  <div class="sub" style="margin-top:4px">이름이나 금액을 누르면 바로 고쳐져요. 이름을 다 지우면 그 항목이 없어져요.</div></div>`;
+  <div class="sub" style="margin-top:4px">이름이나 금액을 누르면 바로 고쳐져요. 지우려면 줄 끝 ×를 누르세요.</div></div>`;
 }
 
 function keepRender(now) {
@@ -399,13 +401,19 @@ function stats() {
   ${cats.length ? cats.map(x => `<div style="padding:9px 0;border-bottom:1px solid var(--ln);font-size:14px"><div style="display:flex;justify-content:space-between"><span>${esc(x.c)} <span class="mu" style="font-size:12px">${Math.round(x.v / ct * 100)}%</span></span><span class="sr">${won(x.v)}</span></div><div class="bar" style="margin-top:6px;height:3px"><i style="width:${x.v / cats[0].v * 100}%"></i></div></div>`).join('') : '<div class="empty">이 달에 쓴 내역이 없어요.</div>'}`;
 }
 
+const isD = w => /^\d{4}-\d{2}-\d{2}$/.test(w || '');
+function whenTxt(w) {
+  if (!isD(w)) return w;
+  const d = new Date(w + 'T00:00:00'), t = new Date(today() + 'T00:00:00'), n = Math.round((d - t) / 864e5);
+  return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})` + (n > 0 ? ` · ${n}일 남음` : n === 0 ? ' · 오늘' : '');
+}
 function vary() {
   const L = [...S.notes].sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (b.t || 0) - (a.t || 0));
   const sumA = S.notes.filter(n => !n.done).reduce((t, n) => t + (n.amt || 0), 0);
   const nf = V.nf;
   const form = nf ? `<div class="cd">
   <label class="fld"><span class="mu">무엇</span><input id="nt" value="${esc(nf.title)}" placeholder="예: 냉장고 바꾸기"></label>
-  <label class="fld"><span class="mu">언제쯤</span><input id="nw" value="${esc(nf.when)}" placeholder="예: 2028년 봄"></label>
+  <label class="fld"><span class="mu">언제쯤</span><input id="nw" type="date" value="${isD(nf.when) ? nf.when : ''}"></label>${nf.when && !isD(nf.when) ? `<div class="sub" style="text-align:right;margin-top:-4px">전에 적은 때: ${esc(nf.when)} (날짜를 고르면 바뀌어요)</div>` : ''}
   <label class="fld"><span class="mu">예상 금액</span><input id="nam" inputmode="numeric" value="${nf.amt ? won(nf.amt) : ''}" placeholder="몰라도 괜찮아요"></label>
   <textarea id="nb" placeholder="자세한 내용 (지난번 얼마 들었는지, 어디서 했는지 등)">${esc(nf.body)}</textarea>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="danger" style="border-color:var(--ln);color:var(--mu)" data-a="ncancel">닫기</button><button class="main" style="height:46px;margin-top:10px" data-a="nsave">저장하기</button></div>
@@ -416,7 +424,7 @@ function vary() {
   ${form}
   ${L.length ? L.map(n => `<div class="cd" style="${n.done ? 'opacity:.6' : ''}">
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:15px">${n.done ? '✓ ' : ''}${esc(n.title)}</b>${n.amt ? `<span class="sr" style="white-space:nowrap">약 ${won(n.amt)}원</span>` : ''}</div>
-    ${n.when ? `<div class="sub">${esc(n.when)}</div>` : ''}
+    ${n.when ? `<div class="sub">${esc(whenTxt(n.when))}</div>` : ''}
     ${n.body ? `<div style="font-size:14px;margin-top:8px;white-space:pre-line;line-height:1.6">${esc(n.body)}</div>` : ''}
     <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end"><button class="sm" style="border-color:var(--ln)" data-a="ndone" data-id="${n.id}">${n.done ? '다시 남은 일로' : '해결했어요'}</button><button class="sm" style="border-color:var(--ln)" data-a="nedit" data-id="${n.id}">고치기</button><button class="sm" style="border-color:#D9B3A5;color:#9A4320" data-a="ndel" data-id="${n.id}">지우기</button></div>
   </div>`).join('') : (nf ? '' : '<div class="empty">아직 메모가 없어요.<br>예: 자동차 타이어 교체, 에어컨 청소, 이사 비용</div>')}`;
@@ -475,7 +483,7 @@ function toast(t) {
 function grab() {
   if (V.scr === 'vary' && V.nf && document.getElementById('nt')) {
     const g = id => document.getElementById(id).value;
-    Object.assign(V.nf, {title:g('nt').trim(), when:g('nw').trim(), amt:num(g('nam')), body:g('nb').trim()});
+    Object.assign(V.nf, {title:g('nt').trim(), when:g('nw').trim() || (isD(V.nf.when) ? '' : V.nf.when || ''), amt:num(g('nam')), body:g('nb').trim()});
   }
   if (V.scr === 'fxEdit' && document.getElementById('xn')) {
     const g = id => document.getElementById(id);
@@ -636,6 +644,7 @@ document.addEventListener('click', e => {
     else { markPaid(x, V.m); toast('「' + x.n + '」 냈어요 (' + won(x.a) + '원)'); }
   }
   else if (a === 'bedit') V.bedit = !V.bedit;
+  else if (a === 'bdel') { const k = b.dataset.k, isOff = k.startsWith('off'), L = isOff ? S.off : S.yearly, i = +k.slice(isOff ? 3 : 1), nm = (isOff ? L[i].cat : L[i].n) || '이 항목'; if (!confirm(`「${nm}」 항목을 지울까요?`)) return; L.splice(i, 1); save(); toast('지웠어요'); }
   else if (a === 'badd') { const k = b.dataset.k; if (k === 'off') S.off.push({cat:'', a:0}); else S.yearly.push({n:'', note:'', a:0}); save(); render(); const x = document.querySelector(`[data-bn="${k}${(k === 'off' ? S.off : S.yearly).length - 1}"]`); if (x) x.focus(); return; }
   else if (a === 'fdel') {
     const x = S.fixed.find(y => y.id === b.dataset.id);

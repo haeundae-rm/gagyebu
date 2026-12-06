@@ -72,6 +72,7 @@ textarea{width:100%;min-height:96px;border:1px solid var(--ln);border-radius:10p
 .e:last-child{border-bottom:0}
 .e input,.add input{width:100%;border:1px solid var(--ln);border-radius:6px;padding:6px;font:inherit;font-size:14px;text-align:right;background:#fff}
 .r{text-align:right}
+.e input.ei{border:0;border-radius:0;background:transparent;padding:4px 0;font-size:14px;font-family:'Noto Serif KR',serif;color:var(--ink);min-width:0}.e input.en{text-align:left;font-family:inherit;font-size:13px}.e input.ei:focus{outline:none;border-bottom:1px solid var(--ink)}.cd input.ei[data-b="on"]{field-sizing:content;min-width:2ch;width:auto;font-family:'Noto Serif KR',serif;border:0;background:transparent;font-size:14px;text-align:right;padding:2px 0;color:var(--ink)}.addrow{all:unset;cursor:pointer;display:block;padding:10px 0 4px;font-size:13px;color:var(--ac)}
 .chart{display:flex;align-items:flex-end;justify-content:space-between;height:140px;border-bottom:1px solid var(--ln);position:relative;margin-top:22px;padding:0 6px}
 .chart i{width:30px;background:#D9D3C7;border-radius:4px 4px 0 0;display:block}
 .chart i.on{background:var(--ink)}
@@ -95,7 +96,7 @@ input[type=checkbox]{accent-color:var(--ink)}
 <div id="app"></div>
 <script type="module">
 const K = 'gagyebu.v1';
-const APPV = '2026.12.06-15';
+const APPV = '2026.12.06-16';
 // 새 버전이 올라오면 저절로 새로 불러오기 (GitHub 주소는 10분까지 예전 화면을 기억함)
 async function checkVer() {
   try {
@@ -351,20 +352,34 @@ function fxEdit() {
 
 function budget() {
   const m = V.m, onU = catSum(m, '쿠팡'), offU = offUsed(m), T = offT();
-  const inp = (key, val) => `<input inputmode="numeric" data-b="${key}" value="${won(val)}" aria-label="금액" style="width:100%;box-sizing:border-box">`;
-  const offRows = S.off.map((o, i) => `<div class="e"><span>${esc(o.cat)}${o.note ? ' <span class="mu" style="font-size:11px">' + esc(o.note) + '</span>' : ''}</span><span class="sr r ${offItemUsed(m, o) > o.a ? '' : ''}" style="${offItemUsed(m, o) > o.a ? 'color:var(--ac)' : ''}">${won(offItemUsed(m, o))}</span>${V.bedit ? inp('off' + i, o.a) : `<span class="sr mu r">${won(o.a)}</span>`}</div>`).join('');
-  const yRows = S.yearly.map((y, i) => `<div class="e"><span>${esc(y.n)} <span class="mu" style="font-size:11px">${esc(y.note)}</span></span>${V.bedit ? inp('y' + i, y.a) : `<span class="sr mu r">${y.a ? won(y.a) : '—'}</span>`}<span class="sr r">${y.a ? '월 ' + won(Math.round(y.a / 12 / 100) * 100) : '—'}</span></div>`).join('');
+  const amt = (key, val) => `<input class="ei sr" inputmode="numeric" autocomplete="off" data-b="${key}" value="${val ? won(val) : ''}" placeholder="0" aria-label="금액">`;
+  const nm = (key, val, note) => `<span style="min-width:0"><input class="ei en" autocomplete="off" data-bn="${key}" value="${esc(val)}" placeholder="항목 이름" aria-label="항목 이름">${note ? `<span class="mu" style="display:block;font-size:11px;margin-top:-2px">${esc(note)}</span>` : ''}</span>`;
+  const offRows = S.off.map((o, i) => `<div class="e">${nm('off' + i, o.cat, o.note)}<span class="sr r" style="${offItemUsed(m, o) > o.a ? 'color:var(--ac)' : 'color:var(--mu)'}">${won(offItemUsed(m, o))}</span>${amt('off' + i, o.a)}</div>`).join('');
+  const yRows = S.yearly.map((y, i) => `<div class="e">${nm('y' + i, y.n, y.note)}${amt('y' + i, y.a)}<span class="sr r">${y.a ? '월 ' + won(Math.round(y.a / 12 / 100) * 100) : '—'}</span></div>`).join('');
   const ySum = S.yearly.reduce((t, y) => t + Math.round(y.a / 12 / 100) * 100, 0);
-  return `${mnav((+m.slice(5)) + '월 생활비 예산')}<button class="sm" style="margin-right:12px;display:flex;align-items:center;gap:5px;${V.bedit ? 'background:var(--ink);color:var(--bg)' : ''}" data-a="bedit">${V.bedit ? '다 했어요' : '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>예산 고치기'}</button></div>
-  <div class="cd"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:15px">${esc(S.on.n)}</b>${V.bedit ? `<span style="width:130px;flex:0 0 130px;display:block">${inp('on', S.on.a)}</span>` : `<span class="sr" style="font-size:14px">${won(onU)} <span class="mu">/ ${won(S.on.a)}</span></span>`}</div>
+  const add = k => `<button class="addrow" data-a="badd" data-k="${k}">+ 항목 추가</button>`;
+  return `${mnav((+m.slice(5)) + '월 생활비 예산')}<span style="width:44px"></span></div>
+  <div class="cd"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:15px;flex:none">${esc(S.on.n)}</b><span class="sr" style="font-size:14px;display:flex;align-items:baseline;gap:5px;justify-content:flex-end">${won(onU)}<span class="mu">/</span><span>${amt('on', S.on.a)}</span></span></div>
   <div class="bar" style="margin-top:8px"><i class="${onU > S.on.a ? 'over' : ''}" style="width:${Math.min(100, onU / (S.on.a || 1) * 100)}%"></i></div><div class="sub">${esc(S.on.note)}</div></div>
   <div class="cd"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">오프라인</b><span class="sr" style="font-size:14px">${won(offU)} <span class="mu">/ ${won(T)}</span></span></div>
   <div class="bar" style="margin-top:8px"><i class="${offU > T ? 'over' : ''}" style="width:${Math.min(100, offU / (T || 1) * 100)}%"></i></div>
-  <div class="e mu" style="font-size:12px;margin-top:6px"><span>항목</span><span class="r">쓴 돈</span><span class="r">잡아 둔 돈</span></div>${offRows}</div>
+  <div class="e mu" style="font-size:12px;margin-top:6px"><span>항목</span><span class="r">쓴 돈</span><span class="r">잡아 둔 돈</span></div>${offRows}${add('off')}</div>
   <div class="cd"><b style="font-size:15px">1년에 몇 번 · 미리 모아 두기</b>
-  <div class="e mu" style="font-size:12px;margin-top:6px"><span></span><span class="r">1년</span><span class="r">매달</span></div>${yRows}
-  <div class="sub" style="margin-top:6px">매달 ${won(ySum)}원씩 따로 모아 두면 그달에 한꺼번에 나가도 걱정 없어요.</div></div>`;
+  <div class="e mu" style="font-size:12px;margin-top:6px"><span></span><span class="r">1년</span><span class="r">매달</span></div>${yRows}${add('y')}
+  <div class="sub" style="margin-top:6px">매달 ${won(ySum)}원씩 따로 모아 두면 그달에 한꺼번에 나가도 걱정 없어요.</div>
+  <div class="sub" style="margin-top:4px">이름이나 금액을 누르면 바로 고쳐져요. 이름을 다 지우면 그 항목이 없어져요.</div></div>`;
 }
+
+function keepRender(now) {
+  setTimeout(() => {
+    const ae = document.activeElement;
+    if (!now && ae && ae.tagName === 'INPUT') { V.dirty = true; return; }
+    const sel = ae && ae.dataset && (ae.dataset.b ? `[data-b="${ae.dataset.b}"]` : null);
+    V.dirty = false; render();
+    if (sel) { const x = document.querySelector(sel); if (x) x.focus(); }
+  }, 0);
+}
+document.addEventListener('focusout', () => setTimeout(() => { const ae = document.activeElement; if (V.dirty && V.scr === 'budget' && !(ae && ae.tagName === 'INPUT')) { V.dirty = false; render(); } }, 0));
 
 function stats() {
   const m = V.m, months = [...Array(6)].map((_, i) => shift(m, i - 5)), vals = months.map(monthOut);
@@ -499,7 +514,14 @@ document.addEventListener('change', e => {
   if (k) {
     const v = num(e.target.value);
     if (k === 'on') S.on.a = v; else if (k.startsWith('off')) S.off[+k.slice(3)].a = v; else S.yearly[+k.slice(1)].a = v;
-    save();
+    save(); if (V.scr === 'budget') keepRender();
+  }
+  const kn = e.target.dataset.bn;
+  if (kn) {
+    const v = e.target.value.trim(), isOff = kn.startsWith('off'), L = isOff ? S.off : S.yearly, idx = +kn.slice(isOff ? 3 : 1);
+    if (!v) { if (confirm('이 항목을 지울까요?')) { L.splice(idx, 1); toast('지웠어요'); } save(); keepRender(true); return; }
+    if (isOff) L[idx].cat = v; else L[idx].n = v;
+    save(); keepRender();
   }
   if (e.target.id === 'imp' && e.target.files[0]) {
     e.target.files[0].text().then(t => {
@@ -607,6 +629,7 @@ document.addEventListener('click', e => {
     else { markPaid(x, V.m); toast('「' + x.n + '」 냈어요 (' + won(x.a) + '원)'); }
   }
   else if (a === 'bedit') V.bedit = !V.bedit;
+  else if (a === 'badd') { const k = b.dataset.k; if (k === 'off') S.off.push({cat:'', a:0}); else S.yearly.push({n:'', note:'', a:0}); save(); render(); const x = document.querySelector(`[data-bn="${k}${(k === 'off' ? S.off : S.yearly).length - 1}"]`); if (x) x.focus(); return; }
   else if (a === 'fdel') {
     const x = S.fixed.find(y => y.id === b.dataset.id);
     if (!confirm('「' + x.n + '」을 고정 지출에서 뺄까요?')) return;

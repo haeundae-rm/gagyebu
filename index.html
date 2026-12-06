@@ -46,7 +46,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .two .sr{font-size:18px;font-weight:700}
 .tab{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--ln);display:flex;justify-content:space-around;align-items:center;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
 @media (min-width:700px){html,body{background:#ECE8E0}.wrap{background:var(--bg);border-left:1px solid var(--ln);border-right:1px solid var(--ln)}.tab{left:50%;right:auto;width:480px;transform:translateX(-50%);border-left:1px solid var(--ln);border-right:1px solid var(--ln)}}
-.tab button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mu);width:56px;min-height:48px;justify-content:center}
+.tab button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mu);min-width:56px;white-space:nowrap;min-height:48px;justify-content:center}
 .tab button.on{color:var(--ink);font-weight:700}
 .tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .tab .plus{width:50px;height:50px;border-radius:25px;background:var(--ink);color:var(--bg);font-size:28px;font-weight:300}
@@ -94,7 +94,7 @@ input[type=checkbox]{accent-color:var(--ink)}
 <div id="app"></div>
 <script type="module">
 const K = 'gagyebu.v1';
-const APPV = '2026.12.06-10';
+const APPV = '2026.12.06-11';
 // 새 버전이 올라오면 저절로 새로 불러오기 (GitHub 주소는 10분까지 예전 화면을 기억함)
 async function checkVer() {
   try {
@@ -144,7 +144,7 @@ function seed() {
       {n:'어머님', note:'설·추석·어버이날·생신', a:1200000},
       {n:'자동차세', note:'1년 2번 · 확인 필요', a:0}
     ],
-    income: ['월급', '기타 수입'],
+    income: INC.slice(),
     notes: []
   };
 }
@@ -159,6 +159,8 @@ const FB = {
 const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
 // ?local 을 붙이면 인터넷 저장 없이 이 기기 안에만 저장 (시험용)
 const LOCAL = new URLSearchParams(location.search).has('local');
+const INC = ['수영', '서현', '기타'];
+function fixInc() { if (S && (!S.income || S.income.join() === '월급,기타 수입')) S.income = INC.slice(); }
 let S = null, READY = false, AUTH = 'wait', USER = null, DENIED = false, FAIL = false, fb = null, unsub = [];
 function oops(e) { console.error(e); toast('저장이 안 됐어요. 인터넷을 확인해 주세요'); }
 function metaOf() { const {entries, ...m} = S; return m; }
@@ -205,7 +207,7 @@ function listen() {
       if (!snap.metadata.fromCache) { const {entries, ...m} = seed(); fb.setDoc(snap.ref, m).catch(oops); }
       return;
     }
-    S = {...snap.data(), entries: S ? S.entries : []};
+    S = {...snap.data(), entries: S ? S.entries : []}; fixInc();
     if (!S.notes) S.notes = [];
     metaOk = true; ready();
   }, onErr));
@@ -252,7 +254,7 @@ const ICON = {
 };
 function tabs() {
   const t = (s, label) => `<button class="${V.scr === s ? 'on' : ''}" data-a="go" data-s="${s}"><svg aria-hidden="true" viewBox="0 0 24 24">${ICON[s]}</svg>${label}</button>`;
-  return `<nav class="tab" aria-label="아래 메뉴">${t('home', '홈')}${t('fixed', '고정')}<button class="plus" data-a="plus" aria-label="내역 쓰기">+</button>${t('budget', '예산')}${t('vary', '변동')}${t('stats', '통계')}</nav>`;
+  return `<nav class="tab" aria-label="아래 메뉴">${t('home', '홈')}${t('fixed', '고정')}${t('budget', '온·오프라인')}${t('vary', '변동')}${t('stats', '통계')}</nav>`;
 }
 const mnav = (title) => `<div class="hd"><div style="display:flex;align-items:center"><button class="ib" data-a="mprev" aria-label="이전 달">‹</button><h2 class="sr">${title}</h2><button class="ib" data-a="mnext" aria-label="다음 달">›</button></div>`;
 
@@ -272,13 +274,13 @@ function home() {
   return `${mnav(mLabel(m))}<button class="ib" data-a="go" data-s="more" aria-label="설정" style="font-size:18px">⋯</button></div>
   <div class="mu" style="font-size:14px;margin-top:12px">이번 달 쓴 돈</div>
   <div class="sr big">${won(monthOut(m))}<span style="font-size:20px;margin-left:4px">원</span></div>
-  <div class="two"><button data-a="addin" aria-label="수입 넣기" style="all:unset;cursor:pointer;display:block"><div class="sub" style="display:flex;align-items:center;gap:6px">수입 <span style="font-size:11px;color:var(--ac);border:1px solid var(--ac);border-radius:999px;padding:0 7px;line-height:17px">+ 넣기</span></div><div class="sr">${won(monthIn(m))}원</div></button><div><div class="sub">고정 지출 남은 것</div><div class="sr" style="color:var(--ac)">${won(fixedLeft(m))}원</div></div></div>
+  <div class="two"><button data-a="addin" aria-label="수입 넣기" style="all:unset;cursor:pointer;display:block"><div class="sub">수입</div><div class="sr">${won(monthIn(m))}원</div></button><div><div class="sub">고정 지출 남은 것</div><div class="sr" style="color:var(--ac)">${won(fixedLeft(m))}원</div></div></div>
   <div class="sec"><b>생활비 예산</b><button class="lnk" data-a="go" data-s="budget">자세히 ›</button></div>
   ${env(S.on.n, catSum(m, '쿠팡'), S.on.a)}${env('오프라인', offUsed(m), offT())}
   <div class="sec"><b>다가오는 고정 지출</b><button class="lnk" data-a="go" data-s="fixed">전체 ›</button></div>
   ${up.length ? up.map(f => `<div class="row"><span style="display:flex;align-items:center;gap:10px"><span class="d">${f.d}</span>${esc(f.n)}</span><span class="sr">${f.remind ? '알림' : (f.vary ? '약 ' : '') + won(f.a)}</span></div>`).join('') : '<div class="empty">남은 고정 지출이 없어요</div>'}
   <div class="sec"><b>최근 내역</b><button class="lnk" data-a="go" data-s="list">전체 ›</button></div>
-  ${rec.length ? rec.map(rowE).join('') : '<div class="empty">아직 적은 내역이 없어요.<br>아래 + 를 눌러 적어 보세요.</div>'}`;
+  ${rec.length ? rec.map(rowE).join('') : '<div class="empty">아직 적은 내역이 없어요.</div>'}`;
 }
 
 function list() {
@@ -300,8 +302,8 @@ function list() {
 
 function write() {
   const f = V.form, cats = f.kind === 'out' ? OUT() : S.income;
-  return `<div class="hd"><button class="ib" data-a="close" aria-label="닫기">×</button><h2 class="sr">${f.id ? '내역 고치기' : f.kind === 'in' ? '수입 넣기' : '내역 쓰기'}</h2><span style="width:44px"></span></div>
-  <div class="seg"><button class="${f.kind === 'out' ? 'on' : ''}" data-a="kind" data-k="out">지출</button><button class="${f.kind === 'in' ? 'on' : ''}" data-a="kind" data-k="in">수입</button></div>
+  return `<div class="hd"><button class="ib" data-a="close" aria-label="닫기">×</button><h2 class="sr">${f.id ? '내역 고치기' : f.kind === 'in' ? '수입 넣기' : '지출 쓰기'}</h2><span style="width:44px"></span></div>
+  ${f.id ? `<div class="seg"><button class="${f.kind === 'out' ? 'on' : ''}" data-a="kind" data-k="out">지출</button><button class="${f.kind === 'in' ? 'on' : ''}" data-a="kind" data-k="in">수입</button></div>` : ''}
   <div style="margin-top:20px"><label for="amt" class="mu" style="font-size:13px">금액</label></div>
   <div class="amt"><input id="amt" inputmode="numeric" autocomplete="off" value="${f.amt ? won(f.amt) : ''}" placeholder="0"><span class="sr" style="font-size:20px">원</span></div>
   ${f.kind === 'out' && !f.id ? `<button class="ghost" data-a="sms">카드 문자 붙여넣기</button>${V.sms ? `<textarea id="smsT" placeholder="결제 문자를 길게 눌러 복사한 뒤 여기에 붙여 넣으세요"></textarea><button class="sm" style="margin-top:8px" data-a="smsGo">읽어 오기</button>` : ''}` : ''}
@@ -309,7 +311,7 @@ function write() {
   <div class="chips">${cats.map(c => `<button class="chip ${f.cat === c ? 'on' : ''}" data-a="cat" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
   <div style="margin-top:14px;border-top:1px solid var(--ln)">
   <label class="fld"><span class="mu">날짜</span><input type="date" id="fdate" value="${f.date}"></label>
-  <label class="fld"><span class="mu">가게</span><input id="fstore" value="${esc(f.store)}" placeholder="어디서"></label>
+  ${f.kind === 'in' ? '' : `<label class="fld"><span class="mu">가게</span><input id="fstore" value="${esc(f.store)}" placeholder="어디서"></label>`}
   <label class="fld"><span class="mu">메모</span><input id="fmemo" value="${esc(f.memo)}" placeholder="한 줄 남기기"></label>
   ${f.kind === 'out' && f.cat === '고정 지출' && !f.fid && !f.id ? `<label class="fld"><span>매달 나가는 고정 지출 목록에도 넣기</span><input type="checkbox" id="ffx" ${f.fx === false ? '' : 'checked'} style="flex:none;width:22px;height:22px"></label>` : ''}
   </div>
@@ -445,7 +447,7 @@ function grab() {
   }
   if (V.scr !== 'write') return;
   const f = V.form, g = id => document.getElementById(id);
-  f.amt = num(g('amt').value); f.date = g('fdate').value || f.date; f.store = g('fstore').value.trim(); f.memo = g('fmemo').value.trim();
+  f.amt = num(g('amt').value); f.date = g('fdate').value || f.date; f.store = g('fstore') ? g('fstore').value.trim() : (f.kind === 'in' ? '' : f.store); f.memo = g('fmemo').value.trim();
   if (g('ffx')) f.fx = g('ffx').checked;
 }
 function newForm() {
@@ -609,6 +611,7 @@ document.addEventListener('click', e => {
 if (LOCAL) {
   try { S = JSON.parse(localStorage.getItem(K)); } catch (e) {}
   if (!S || S.v !== 1) S = seed();
+  fixInc();
   if (!S.notes) S.notes = [];
   READY = true; render();
 } else {

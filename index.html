@@ -93,7 +93,7 @@ input[type=checkbox]{accent-color:var(--ink)}
 <div id="app"></div>
 <script type="module">
 const K = 'gagyebu.v1';
-const APPV = '2026.12.06-5';
+const APPV = '2026.12.06-6';
 // 새 버전이 올라오면 저절로 새로 불러오기 (GitHub 주소는 10분까지 예전 화면을 기억함)
 async function checkVer() {
   try {
@@ -341,7 +341,6 @@ function fxEdit() {
   <label class="fld"><span class="mu">금액</span><input id="xa" inputmode="numeric" value="${x.a ? won(x.a) : ''}" placeholder="0"></label>
   <label class="fld"><span class="mu">달마다 금액이 달라요</span><input type="checkbox" id="xv" ${x.vary ? 'checked' : ''} style="flex:none;width:22px;height:22px"></label>
   <label class="fld"><span class="mu">「확인 필요」 표시</span><input type="checkbox" id="xc" ${x.chk ? 'checked' : ''} style="flex:none;width:22px;height:22px"></label>
-  <label class="fld"><span class="mu">금액 없이 알림만</span><input type="checkbox" id="xr" ${x.remind ? 'checked' : ''} style="flex:none;width:22px;height:22px"></label>
   </div>
   <button class="main" data-a="fsave">저장하기</button>
   ${x.id && !x.remind ? (done ? `<button class="danger" style="border-color:var(--ln);color:var(--mu)" data-a="fundo">${+m.slice(5)}월 「냈어요」 취소</button>` : `<button class="ghost" style="border-style:solid" data-a="fsavepay">저장하고 ${+m.slice(5)}월 「냈어요」로 표시</button>`) : ''}
@@ -441,7 +440,7 @@ function grab() {
   }
   if (V.scr === 'fxEdit' && document.getElementById('xn')) {
     const g = id => document.getElementById(id);
-    Object.assign(V.fx, {n:g('xn').value.trim(), d:Math.min(31, num(g('xd').value)), a:num(g('xa').value), vary:g('xv').checked ? 1 : 0, chk:g('xc').checked ? 1 : 0, remind:g('xr').checked ? 1 : 0});
+    Object.assign(V.fx, {n:g('xn').value.trim(), d:Math.min(31, num(g('xd').value)), a:num(g('xa').value), vary:g('xv').checked ? 1 : 0, chk:g('xc').checked ? 1 : 0});
   }
   if (V.scr !== 'write') return;
   const f = V.form, g = id => document.getElementById(id);

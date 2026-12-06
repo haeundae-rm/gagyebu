@@ -77,6 +77,7 @@ textarea{width:100%;min-height:96px;border:1px solid var(--ln);border-radius:10p
 .empty{padding:26px 0;text-align:center;color:var(--mu);font-size:14px;line-height:1.6}
 .add{display:grid;grid-template-columns:64px 1fr 100px;gap:8px;margin-top:12px}
 .add input:nth-child(2){text-align:left}
+input[type=checkbox]{accent-color:var(--ink)}
 </style>
 </head>
 <body>
@@ -194,7 +195,7 @@ const loginScr = () => center(`<div class="sr" style="font-size:30px;font-weight
 const deniedScr = () => center(`<div class="sr" style="font-size:22px;font-weight:700">들어올 수 없는 계정이에요</div><div class="mu" style="font-size:14px;line-height:1.6">${esc(USER && USER.email)} 계정은 이 가계부를 열 수 없어요. 다른 구글 계정으로 들어가 주세요.</div><button class="main" data-a="logout">다른 계정으로 로그인</button>`);
 const waitScr = t => center(`<div class="empty">${t}</div>`);
 
-let V = {scr:'home', m:ym(today()), form:null, prev:'home', sms:false, fedit:false, bedit:false, nf:null};
+let V = {scr:'home', m:ym(today()), form:null, prev:'home', sms:false, fedit:false, bedit:false, nf:null, fnew:false};
 
 const OUT = () => ['쿠팡', ...S.off.filter(o => o.cat !== '여유').map(o => o.cat), '고정 지출', '기타'];
 const inM = m => S.entries.filter(e => ym(e.date) === m);
@@ -278,6 +279,7 @@ function write() {
   <label class="fld"><span class="mu">날짜</span><input type="date" id="fdate" value="${f.date}"></label>
   <label class="fld"><span class="mu">가게</span><input id="fstore" value="${esc(f.store)}" placeholder="어디서"></label>
   <label class="fld"><span class="mu">메모</span><input id="fmemo" value="${esc(f.memo)}" placeholder="한 줄 남기기"></label>
+  ${f.kind === 'out' && f.cat === '고정 지출' && !f.fid && !f.id ? `<label class="fld"><span>매달 나가는 고정 지출 목록에도 넣기</span><input type="checkbox" id="ffx" ${f.fx === false ? '' : 'checked'} style="flex:none;width:22px;height:22px"></label>` : ''}
   </div>
   <button class="main" data-a="save">저장하기</button>
   ${f.id ? '<button class="danger" data-a="del">이 내역 지우기</button>' : ''}`;
@@ -296,7 +298,13 @@ function fixed() {
   return `${mnav((+m.slice(5)) + '월 고정 지출')}<button class="lnk" style="padding-right:12px" data-a="fedit">${V.fedit ? '다 했어요' : '편집'}</button></div>
   <div class="two"><div><div class="sub">매달 나가는 돈</div><div class="sr">${won(total)}원</div></div><div><div class="sub">이번 달 남은 것</div><div class="sr" style="color:var(--ac)">${won(fixedLeft(m))}원</div></div></div>
   ${rows}
-  ${V.fedit ? `<div class="add"><input id="nd" inputmode="numeric" placeholder="날짜" aria-label="날짜 (매달 아무 때면 0)"><input id="nn" placeholder="이름" aria-label="이름"><input id="na" inputmode="numeric" placeholder="금액" aria-label="금액"></div><div class="sub">날짜는 1~31, 날짜가 정해지지 않았으면 0</div><button class="main" style="height:46px" data-a="fadd">더하기</button>` : ''}
+  ${V.fnew ? `<div class="cd"><b style="font-size:15px">고정 지출 더하기</b>
+  <label class="fld"><span class="mu">매달 며칠</span><input id="nd" inputmode="numeric" placeholder="예: 20 (날짜 없으면 비워 두기)"></label>
+  <label class="fld"><span class="mu">이름</span><input id="nn" placeholder="예: 관리비"></label>
+  <label class="fld"><span class="mu">금액</span><input id="na" inputmode="numeric" placeholder="0"></label>
+  <label class="fld"><span class="mu">달마다 금액이 달라요</span><input type="checkbox" id="nv" style="flex:none;width:22px;height:22px"></label>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="danger" style="border-color:var(--ln);color:var(--mu)" data-a="fnew">닫기</button><button class="main" style="height:46px;margin-top:10px" data-a="fadd">더하기</button></div></div>`
+  : `<button class="ghost" style="border-style:solid" data-a="fnew">+ 고정 지출 더하기</button>`}
   <div class="sub" style="margin-top:14px;line-height:1.6">「냈어요」를 누르면 금액이 채워진 내역 쓰기가 열려요. 관리비처럼 달마다 다른 건 금액만 고쳐서 저장하세요.</div>`;
 }
 
@@ -392,6 +400,7 @@ function grab() {
   if (V.scr !== 'write') return;
   const f = V.form, g = id => document.getElementById(id);
   f.amt = num(g('amt').value); f.date = g('fdate').value || f.date; f.store = g('fstore').value.trim(); f.memo = g('fmemo').value.trim();
+  if (g('ffx')) f.fx = g('ffx').checked;
 }
 function newForm() {
   return {kind:'out', amt:0, cat:'', date: V.m === ym(today()) ? today() : V.m + '-01', store:'', memo:''};
@@ -433,7 +442,7 @@ document.addEventListener('click', e => {
   const a = b.dataset.a;
   grab();
   const f = V.form;
-  if (a === 'go') { V.scr = b.dataset.s; V.fedit = V.bedit = false; V.nf = null; }
+  if (a === 'go') { V.scr = b.dataset.s; V.fedit = V.bedit = V.fnew = false; V.nf = null; }
   else if (a === 'mprev') V.m = shift(V.m, -1);
   else if (a === 'mnext') V.m = shift(V.m, 1);
   else if (a === 'plus') { V.prev = V.scr; V.form = newForm(); V.sms = false; V.scr = 'write'; }
@@ -454,6 +463,11 @@ document.addEventListener('click', e => {
       const x = {id:uid(), t:Date.now(), kind:f.kind, amt:f.amt, cat:f.cat, date:f.date, store:f.store, memo:f.memo};
       S.entries.push(x); putEntry(x);
       if (f.fid) { (S.done[f.fm] = S.done[f.fm] || {})[f.fid] = x.id; saveMeta(); }
+      else if (f.kind === 'out' && f.cat === '고정 지출' && f.fx !== false) {
+        const fx = {id:uid(), d:+f.date.slice(8), n:f.store || f.memo || '고정 지출', a:f.amt};
+        S.fixed.push(fx); (S.done[ym(f.date)] = S.done[ym(f.date)] || {})[fx.id] = x.id; saveMeta();
+        toast('저장하고 고정 지출 목록에도 넣었어요'); V.scr = V.prev; render(); return;
+      }
     }
     toast('저장했어요'); V.scr = V.prev;
   }
@@ -494,6 +508,7 @@ document.addEventListener('click', e => {
     S.notes = S.notes.filter(x => x !== n); save();
   }
   else if (a === 'fedit') V.fedit = !V.fedit;
+  else if (a === 'fnew') V.fnew = !V.fnew;
   else if (a === 'bedit') V.bedit = !V.bedit;
   else if (a === 'fdel') {
     const x = S.fixed.find(y => y.id === b.dataset.id);
@@ -502,9 +517,9 @@ document.addEventListener('click', e => {
   }
   else if (a === 'fadd') {
     const g = id => document.getElementById(id).value;
-    const d = Math.min(31, num(g('nd'))), n = g('nn').trim(), am = num(g('na'));
+    const d = Math.min(31, num(g('nd'))), n = g('nn').trim(), am = num(g('na')), vary = document.getElementById('nv').checked;
     if (!n) { toast('이름을 적어 주세요'); return; }
-    S.fixed.push({id:uid(), d, n, a:am}); save(); toast('더했어요');
+    S.fixed.push(vary ? {id:uid(), d, n, a:am, vary:1} : {id:uid(), d, n, a:am}); save(); V.fnew = false; toast('고정 지출에 더했어요');
   }
   else if (a === 'login') { login(); return; }
   else if (a === 'logout') { if (fb) fb.AU.signOut(fb.auth); return; }

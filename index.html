@@ -93,7 +93,7 @@ input[type=checkbox]{accent-color:var(--ink)}
 <div id="app"></div>
 <script type="module">
 const K = 'gagyebu.v1';
-const APPV = '2026.12.06-7';
+const APPV = '2026.12.06-8';
 // 새 버전이 올라오면 저절로 새로 불러오기 (GitHub 주소는 10분까지 예전 화면을 기억함)
 async function checkVer() {
   try {
@@ -349,12 +349,12 @@ function fxEdit() {
 
 function budget() {
   const m = V.m, onU = catSum(m, '쿠팡'), offU = offUsed(m), T = offT();
-  const inp = (key, val) => `<input inputmode="numeric" data-b="${key}" value="${won(val)}" aria-label="금액">`;
+  const inp = (key, val) => `<input inputmode="numeric" data-b="${key}" value="${won(val)}" aria-label="금액" style="width:100%;box-sizing:border-box">`;
   const offRows = S.off.map((o, i) => `<div class="e"><span>${esc(o.cat)}${o.note ? ' <span class="mu" style="font-size:11px">' + esc(o.note) + '</span>' : ''}</span><span class="sr r ${offItemUsed(m, o) > o.a ? '' : ''}" style="${offItemUsed(m, o) > o.a ? 'color:var(--ac)' : ''}">${won(offItemUsed(m, o))}</span>${V.bedit ? inp('off' + i, o.a) : `<span class="sr mu r">${won(o.a)}</span>`}</div>`).join('');
   const yRows = S.yearly.map((y, i) => `<div class="e"><span>${esc(y.n)} <span class="mu" style="font-size:11px">${esc(y.note)}</span></span>${V.bedit ? inp('y' + i, y.a) : `<span class="sr mu r">${y.a ? won(y.a) : '—'}</span>`}<span class="sr r">${y.a ? '월 ' + won(Math.round(y.a / 12 / 100) * 100) : '—'}</span></div>`).join('');
   const ySum = S.yearly.reduce((t, y) => t + Math.round(y.a / 12 / 100) * 100, 0);
-  return `${mnav((+m.slice(5)) + '월 생활비 예산')}<button class="lnk" style="padding-right:12px" data-a="bedit">${V.bedit ? '다 했어요' : '편집'}</button></div>
-  <div class="cd"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:15px">${esc(S.on.n)}</b>${V.bedit ? `<span style="width:110px">${inp('on', S.on.a)}</span>` : `<span class="sr" style="font-size:14px">${won(onU)} <span class="mu">/ ${won(S.on.a)}</span></span>`}</div>
+  return `${mnav((+m.slice(5)) + '월 생활비 예산')}<button class="sm" style="margin-right:12px;display:flex;align-items:center;gap:5px;${V.bedit ? 'background:var(--ink);color:var(--bg)' : ''}" data-a="bedit">${V.bedit ? '다 했어요' : '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>예산 고치기'}</button></div>
+  <div class="cd"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:15px">${esc(S.on.n)}</b>${V.bedit ? `<span style="width:130px;flex:0 0 130px;display:block">${inp('on', S.on.a)}</span>` : `<span class="sr" style="font-size:14px">${won(onU)} <span class="mu">/ ${won(S.on.a)}</span></span>`}</div>
   <div class="bar" style="margin-top:8px"><i class="${onU > S.on.a ? 'over' : ''}" style="width:${Math.min(100, onU / (S.on.a || 1) * 100)}%"></i></div><div class="sub">${esc(S.on.note)}</div></div>
   <div class="cd"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">오프라인</b><span class="sr" style="font-size:14px">${won(offU)} <span class="mu">/ ${won(T)}</span></span></div>
   <div class="bar" style="margin-top:8px"><i class="${offU > T ? 'over' : ''}" style="width:${Math.min(100, offU / (T || 1) * 100)}%"></i></div>

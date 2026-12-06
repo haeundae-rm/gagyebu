@@ -44,6 +44,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .two{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--ink);border-bottom:1px solid var(--ln);margin-top:14px}
 .two>div{padding:10px 0}.two>div+div{border-left:1px solid var(--ln);padding-left:14px}
 .two .sr{font-size:18px;font-weight:700}
+.incr{display:flex;align-items:baseline;gap:8px;margin-top:4px}.incr span{font-size:13px;color:var(--mu);width:30px;flex:none}.incr input{all:unset;font-family:'Noto Serif KR',serif;font-size:17px;font-weight:700;color:var(--ink);width:100%;min-width:0;padding:2px 0;font-variant-numeric:tabular-nums}.incr input::placeholder{color:var(--mu);font-weight:400}
 .tab{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--ln);display:flex;justify-content:space-around;align-items:center;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
 @media (min-width:700px){html,body{background:#ECE8E0}.wrap{background:var(--bg);border-left:1px solid var(--ln);border-right:1px solid var(--ln)}.tab{left:50%;right:auto;width:480px;transform:translateX(-50%);border-left:1px solid var(--ln);border-right:1px solid var(--ln)}}
 .tab button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mu);min-width:56px;white-space:nowrap;min-height:48px;justify-content:center}
@@ -94,7 +95,7 @@ input[type=checkbox]{accent-color:var(--ink)}
 <div id="app"></div>
 <script type="module">
 const K = 'gagyebu.v1';
-const APPV = '2026.12.06-12';
+const APPV = '2026.12.06-13';
 // 새 버전이 올라오면 저절로 새로 불러오기 (GitHub 주소는 10분까지 예전 화면을 기억함)
 async function checkVer() {
   try {
@@ -274,7 +275,7 @@ function home() {
   return `${mnav(mLabel(m))}<button class="ib" data-a="go" data-s="more" aria-label="설정" style="font-size:18px">⋯</button></div>
   <div class="mu" style="font-size:14px;margin-top:12px">이번 달 쓴 돈</div>
   <div class="sr big">${won(monthOut(m))}<span style="font-size:20px;margin-left:4px">원</span></div>
-  <div class="two"><button data-a="addin" aria-label="수입 넣기" style="all:unset;cursor:pointer;display:block"><div class="sub">수입</div><div class="sr">${won(monthIn(m))}원</div></button><div><div class="sub">고정 지출 남은 것</div><div class="sr" style="color:var(--ac)">${won(fixedLeft(m))}원</div></div></div>
+  <div class="two"><div><div class="sub" style="display:flex;justify-content:space-between;padding-right:12px"><span>수입</span><span id="incT">${won(monthIn(m))}원</span></div>${S.income.map((c, i) => { const v = tot(inM(m).filter(e => e.kind === 'in' && e.cat === c)); return `<label class="incr"><span>${esc(c)}</span><input inputmode="numeric" autocomplete="off" data-inc="${i}" value="${v ? won(v) : ''}" placeholder="0" aria-label="${esc(c)} 수입"></label>`; }).join('')}</div><div><div class="sub">고정 지출 남은 것</div><div class="sr" style="color:var(--ac)">${won(fixedLeft(m))}원</div></div></div>
   <div class="sec"><b>생활비 예산</b><button class="lnk" data-a="go" data-s="budget">자세히 ›</button></div>
   ${env(S.on.n, catSum(m, '쿠팡'), S.on.a)}${env('오프라인', offUsed(m), offT())}
   <div class="sec"><b>다가오는 고정 지출</b><button class="lnk" data-a="go" data-s="fixed">전체 ›</button></div>
@@ -437,7 +438,7 @@ function setInc(i, v) {
   else if (x) { x.amt = v; x.t = Date.now(); putEntry(x); }
   else { x = {id, t:Date.now(), kind:'in', amt:v, cat:c, date:m + '-01', store:'', memo:''}; S.entries.push(x); putEntry(x); }
   const t = document.getElementById('incT'); if (t) t.textContent = won(monthIn(m)) + '원';
-  const st = document.getElementById('incS'); if (st) st.textContent = '저장했어요 ✓';
+  const st = document.getElementById('incS'); if (st) st.textContent = '저장했어요 ✓'; else toast('저장했어요');
 }
 const SCR = {inc, home, list, write, fixed, budget, stats, more, vary, fxEdit};
 const app = document.getElementById('app');

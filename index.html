@@ -45,6 +45,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .two>div{padding:10px 0}.two>div+div{border-left:1px solid var(--ln);padding-left:14px}
 .two .sr{font-size:18px;font-weight:700}
 .tab{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--ln);display:flex;justify-content:space-around;align-items:center;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+@media (min-width:700px){html,body{background:#ECE8E0}.wrap{background:var(--bg);border-left:1px solid var(--ln);border-right:1px solid var(--ln)}.tab{left:50%;right:auto;width:480px;transform:translateX(-50%);border-left:1px solid var(--ln);border-right:1px solid var(--ln)}}
 .tab button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mu);width:56px;min-height:48px;justify-content:center}
 .tab button.on{color:var(--ink);font-weight:700}
 .tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -93,7 +94,7 @@ input[type=checkbox]{accent-color:var(--ink)}
 <div id="app"></div>
 <script type="module">
 const K = 'gagyebu.v1';
-const APPV = '2026.12.06-8';
+const APPV = '2026.12.06-9';
 // 새 버전이 올라오면 저절로 새로 불러오기 (GitHub 주소는 10분까지 예전 화면을 기억함)
 async function checkVer() {
   try {

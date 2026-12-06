@@ -94,7 +94,7 @@ input[type=checkbox]{accent-color:var(--ink)}
 <div id="app"></div>
 <script type="module">
 const K = 'gagyebu.v1';
-const APPV = '2026.12.06-9';
+const APPV = '2026.12.06-10';
 // 새 버전이 올라오면 저절로 새로 불러오기 (GitHub 주소는 10분까지 예전 화면을 기억함)
 async function checkVer() {
   try {
@@ -272,7 +272,7 @@ function home() {
   return `${mnav(mLabel(m))}<button class="ib" data-a="go" data-s="more" aria-label="설정" style="font-size:18px">⋯</button></div>
   <div class="mu" style="font-size:14px;margin-top:12px">이번 달 쓴 돈</div>
   <div class="sr big">${won(monthOut(m))}<span style="font-size:20px;margin-left:4px">원</span></div>
-  <div class="two"><div><div class="sub">수입</div><div class="sr">${won(monthIn(m))}원</div></div><div><div class="sub">고정 지출 남은 것</div><div class="sr" style="color:var(--ac)">${won(fixedLeft(m))}원</div></div></div>
+  <div class="two"><button data-a="addin" aria-label="수입 넣기" style="all:unset;cursor:pointer;display:block"><div class="sub" style="display:flex;align-items:center;gap:6px">수입 <span style="font-size:11px;color:var(--ac);border:1px solid var(--ac);border-radius:999px;padding:0 7px;line-height:17px">+ 넣기</span></div><div class="sr">${won(monthIn(m))}원</div></button><div><div class="sub">고정 지출 남은 것</div><div class="sr" style="color:var(--ac)">${won(fixedLeft(m))}원</div></div></div>
   <div class="sec"><b>생활비 예산</b><button class="lnk" data-a="go" data-s="budget">자세히 ›</button></div>
   ${env(S.on.n, catSum(m, '쿠팡'), S.on.a)}${env('오프라인', offUsed(m), offT())}
   <div class="sec"><b>다가오는 고정 지출</b><button class="lnk" data-a="go" data-s="fixed">전체 ›</button></div>
@@ -300,7 +300,7 @@ function list() {
 
 function write() {
   const f = V.form, cats = f.kind === 'out' ? OUT() : S.income;
-  return `<div class="hd"><button class="ib" data-a="close" aria-label="닫기">×</button><h2 class="sr">${f.id ? '내역 고치기' : '내역 쓰기'}</h2><span style="width:44px"></span></div>
+  return `<div class="hd"><button class="ib" data-a="close" aria-label="닫기">×</button><h2 class="sr">${f.id ? '내역 고치기' : f.kind === 'in' ? '수입 넣기' : '내역 쓰기'}</h2><span style="width:44px"></span></div>
   <div class="seg"><button class="${f.kind === 'out' ? 'on' : ''}" data-a="kind" data-k="out">지출</button><button class="${f.kind === 'in' ? 'on' : ''}" data-a="kind" data-k="in">수입</button></div>
   <div style="margin-top:20px"><label for="amt" class="mu" style="font-size:13px">금액</label></div>
   <div class="amt"><input id="amt" inputmode="numeric" autocomplete="off" value="${f.amt ? won(f.amt) : ''}" placeholder="0"><span class="sr" style="font-size:20px">원</span></div>
@@ -491,6 +491,7 @@ document.addEventListener('click', e => {
   if (a === 'go') { V.scr = b.dataset.s; V.fedit = V.bedit = false; V.nf = null; }
   else if (a === 'mprev') V.m = shift(V.m, -1);
   else if (a === 'mnext') V.m = shift(V.m, 1);
+  else if (a === 'addin') { V.prev = V.scr; V.form = newForm(); V.form.kind = 'in'; V.form.cat = (S.income || [])[0] || ''; V.sms = false; V.scr = 'write'; setTimeout(() => { const i = document.getElementById('amt'); if (i) i.focus(); }, 50); }
   else if (a === 'plus') { V.prev = V.scr; V.form = newForm(); V.sms = false; V.scr = 'write'; }
   else if (a === 'close') V.scr = V.prev;
   else if (a === 'kind') { f.kind = b.dataset.k; f.cat = ''; }

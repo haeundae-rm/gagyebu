@@ -93,6 +93,17 @@ input[type=checkbox]{accent-color:var(--ink)}
 <div id="app"></div>
 <script type="module">
 const K = 'gagyebu.v1';
+const APPV = '2026.12.06-5';
+// 새 버전이 올라오면 저절로 새로 불러오기 (GitHub 주소는 10분까지 예전 화면을 기억함)
+async function checkVer() {
+  try {
+    const r = await fetch('version.txt?t=' + Date.now(), {cache: 'no-store'});
+    const v = (await r.text()).trim();
+    if (v && v !== APPV && !busy()) location.replace(location.pathname + '?v=' + encodeURIComponent(v));
+  } catch (e) {}
+}
+setTimeout(checkVer, 1500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVer(); });
 const pad = n => String(n).padStart(2, '0');
 const won = n => (Math.round(n) || 0).toLocaleString('ko-KR');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -356,14 +367,16 @@ function budget() {
 
 function stats() {
   const m = V.m, months = [...Array(6)].map((_, i) => shift(m, i - 5)), vals = months.map(monthOut);
-  const B = S.on.a + offT(), max = Math.max(B, ...vals, 1), H = 140;
+  const FX = S.fixed.filter(f => !f.remind && !f.off).reduce((t, f) => t + f.a, 0), B = S.on.a + offT() + FX, max = Math.max(B, ...vals, 1), H = 140;
+  const fixV = months.map(mm => catSum(mm, '고정 지출'));
   const prev = vals[4], cur = vals[5], diff = cur - prev;
   const cats = OUT().map(c => ({c, v: catSum(m, c)})).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
   const ct = tot(cats.map(x => ({amt: x.v}))) || 1;
   return `${mnav('통계')}<span style="width:44px"></span></div>
-  <div class="cd"><div class="mu" style="font-size:13px;display:flex;justify-content:space-between"><span>달별 지출</span><span>점선 = 생활비 예산 ${Math.round(B / 10000)}만</span></div>
+  <div class="cd"><div class="mu" style="font-size:13px;display:flex;justify-content:space-between"><span>달별로 쓴 돈</span><span>예산 = 고정 + 생활비 ${Math.round(B / 10000)}만</span></div>
   <div class="chart"><div style="position:absolute;left:0;right:0;bottom:${B / max * H}px;border-top:1px dashed var(--ac)"></div>
-  ${vals.map((v, i) => `<i class="${i === 5 ? 'on' : ''}" style="height:${Math.max(2, v / max * H)}px"></i>`).join('')}</div>
+  ${vals.map((v, i) => `<span style="width:30px;display:flex;flex-direction:column;justify-content:flex-end"><i class="${i === 5 ? 'on' : ''}" style="height:${Math.max(v - fixV[i] > 0 ? 2 : 0, (v - fixV[i]) / max * H)}px"></i><i style="height:${fixV[i] / max * H}px;background:${i === 5 ? '#B9A99A' : '#E3DCD0'};border-radius:${v - fixV[i] > 0 ? '0' : '4px 4px 0 0'}"></i></span>`).join('')}</div>
+  <div class="mu" style="display:flex;gap:14px;font-size:12px;margin-top:8px"><span><span style="display:inline-block;width:10px;height:10px;background:var(--ink);border-radius:2px;margin-right:4px"></span>생활비</span><span><span style="display:inline-block;width:10px;height:10px;background:#B9A99A;border-radius:2px;margin-right:4px"></span>고정 지출</span><span><span style="display:inline-block;width:14px;border-top:1px dashed var(--ac);vertical-align:middle;margin-right:4px"></span>예산</span></div>
   <div class="mu" style="display:flex;justify-content:space-between;font-size:12px;text-align:center;padding-top:6px">${months.map((mm, i) => `<span style="width:44px;${i === 5 ? 'color:var(--ink);font-weight:700' : ''}">${+mm.slice(5)}월<br>${Math.round(vals[i] / 10000)}만</span>`).join('')}</div></div>
   <div style="margin-top:12px;font-size:14px">${prev ? (diff <= 0 ? `지난달보다 <b style="color:var(--ac)">${won(-diff)}원 덜</b> 썼어요` : `지난달보다 <b style="color:var(--ac)">${won(diff)}원 더</b> 썼어요`) : ''}</div>
   <div class="sec"><b>${+m.slice(5)}월 항목별</b><span class="mu" style="font-size:12px">합계 ${won(ct === 1 ? 0 : ct)}원</span></div>

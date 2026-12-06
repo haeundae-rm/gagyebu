@@ -86,14 +86,14 @@ input[type=checkbox]{accent-color:var(--ink)}
 .frow{gap:4px;padding:6px 0}
 .dc{width:44px;height:44px;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;flex:none;margin-left:-8px}
 .d.dn{background:#4E8A62;border-color:#4E8A62;color:#fff;font-size:14px}
-.fo{flex:1;min-width:0;border:0;background:none;text-align:left;padding:6px 0;font-size:14px;color:inherit}
+.fo{flex:1;min-width:0;border:0;background:none;text-align:left;padding:6px 0;font-size:14px;color:inherit;display:flex;justify-content:space-between;align-items:center;gap:12px}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script type="module">
 const K = 'gagyebu.v1';
-const APPV = '2026.12.06-6';
+const APPV = '2026.12.06-7';
 // 새 버전이 올라오면 저절로 새로 불러오기 (GitHub 주소는 10분까지 예전 화면을 기억함)
 async function checkVer() {
   try {
@@ -238,7 +238,7 @@ const offT = () => S.off.reduce((t, o) => t + o.a, 0);
 const offItemUsed = (m, o) => catSum(m, o.cat === '여유' ? '기타' : o.cat);
 const offUsed = m => S.off.reduce((t, o) => t + offItemUsed(m, o), 0);
 const doneOf = m => S.done[m] || {};
-const fixedLeft = m => S.fixed.filter(f => !f.remind && !f.off && !doneOf(m)[f.id]).reduce((t, f) => t + f.a, 0);
+const fixedLeft = m => S.fixed.filter(f => !f.remind && !doneOf(m)[f.id]).reduce((t, f) => t + f.a, 0);
 const fixedSorted = () => [...S.fixed].sort((a, b) => (a.d || 99) - (b.d || 99));
 const byDate = (a, b) => b.date.localeCompare(a.date) || (b.t || 0) - (a.t || 0);
 
@@ -266,7 +266,7 @@ function rowE(e) {
 
 function home() {
   const m = V.m, isCur = m === ym(today()), td = +today().slice(8), dn = doneOf(m);
-  const up = fixedSorted().filter(f => f.d > 0 && !f.off && !dn[f.id] && (!isCur || f.d >= td)).slice(0, 3);
+  const up = fixedSorted().filter(f => f.d > 0 && !dn[f.id] && (!isCur || f.d >= td)).slice(0, 3);
   const rec = inM(m).sort(byDate).slice(0, 5);
   return `${mnav(mLabel(m))}<button class="ib" data-a="go" data-s="more" aria-label="설정" style="font-size:18px">⋯</button></div>
   <div class="mu" style="font-size:14px;margin-top:12px">이번 달 쓴 돈</div>
@@ -318,18 +318,18 @@ function write() {
 
 function fixed() {
   const m = V.m, dn = doneOf(m);
-  const total = S.fixed.filter(f => !f.remind && !f.off).reduce((t, f) => t + f.a, 0);
+  const total = S.fixed.filter(f => !f.remind).reduce((t, f) => t + f.a, 0);
   const rows = fixedSorted().map(f => {
     const done = dn[f.id];
-    const sw = `<button class="sw ${f.off ? '' : 'on'}" role="switch" aria-checked="${f.off ? 'false' : 'true'}" aria-label="${esc(f.n)} 켜기·끄기" data-a="ftog" data-id="${f.id}"><i></i></button>`;
-    const circ = `<button class="dc" data-a="fpay" data-id="${f.id}" aria-label="${esc(f.n)} ${done ? '냈어요 취소' : '냈어요로 표시'}"><span class="d ${done ? 'dn' : ''}">${done ? '✓' : (f.d || '매달')}</span></button>`;
-    return `<div class="row frow ${done ? 'paid' : ''} ${f.off ? 'off' : ''}">${circ}<button class="fl fo" data-a="fopen" data-id="${f.id}"><span style="display:block">${esc(f.n)}${f.chk ? '<span class="tag">확인 필요</span>' : ''}</span><span class="sub sr" style="display:block;font-size:13px">${f.remind ? '알림만' : (f.vary ? '약 ' : '') + won(f.a) + '원'}${f.vary ? ' · 달마다 다름' : ''}${done ? ' · 이번 달 냈어요' : ''}${f.off ? ' · 꺼 둠' : ''}</span></button>${sw}</div>`;
+    const circ = `<button class="dc" data-a="fpay" data-id="${f.id}" aria-label="${esc(f.n)} ${done ? '냈어요 취소' : '냈어요로 표시'}"><span class="d ${done ? 'dn' : ''}">${done ? '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : (f.d || '매달')}</span></button>`;
+    const note = [f.vary ? '달마다 다름' : '', done ? '이번 달 냈어요' : ''].filter(Boolean).join(' · ');
+    return `<div class="row frow ${done ? 'paid' : ''}">${circ}<button class="fo" data-a="fopen" data-id="${f.id}"><span style="min-width:0"><span style="display:block">${esc(f.n)}${f.chk ? '<span class="tag">확인 필요</span>' : ''}</span>${note ? `<span class="sub" style="display:block">${note}</span>` : ''}</span><span class="sr" style="white-space:nowrap;font-size:15px;${done ? '' : 'color:var(--ink)'}">${f.remind ? '<span class="sub">알림</span>' : (f.vary ? '<span style="font-size:12px" class="mu">약 </span>' : '') + won(f.a)}</span></button></div>`;
   }).join('');
   return `${mnav((+m.slice(5)) + '월 고정 지출')}<span style="width:44px"></span></div>
   <div class="two"><div><div class="sub">매달 나가는 돈</div><div class="sr">${won(total)}원</div></div><div><div class="sub">이번 달 남은 것</div><div class="sr" style="color:var(--ac)">${won(fixedLeft(m))}원</div></div></div>
   ${rows}
   <button class="ghost" style="border-style:solid" data-a="fnew">+ 고정 지출 더하기</button>
-  <div class="sub" style="margin-top:14px;line-height:1.7">• 왼쪽 <b>날짜 동그라미</b>를 누르면 이번 달 「냈어요」로 표시돼요.<br>• <b>이름</b>을 누르면 고치거나 지울 수 있어요.<br>• 오른쪽 <b>스위치</b>를 끄면 목록엔 남고 합계에서 빠져요.</div>`;
+  <div class="sub" style="margin-top:14px;line-height:1.7">• 왼쪽 <b>날짜 동그라미</b>를 누르면 이번 달 「냈어요」로 표시돼요.<br>• <b>이름</b>을 누르면 고치거나 지울 수 있어요.</div>`;
 }
 
 function fxEdit() {
@@ -366,7 +366,7 @@ function budget() {
 
 function stats() {
   const m = V.m, months = [...Array(6)].map((_, i) => shift(m, i - 5)), vals = months.map(monthOut);
-  const FX = S.fixed.filter(f => !f.remind && !f.off).reduce((t, f) => t + f.a, 0), B = S.on.a + offT() + FX, max = Math.max(B, ...vals, 1), H = 140;
+  const FX = S.fixed.filter(f => !f.remind).reduce((t, f) => t + f.a, 0), B = S.on.a + offT() + FX, max = Math.max(B, ...vals, 1), H = 140;
   const fixV = months.map(mm => catSum(mm, '고정 지출'));
   const prev = vals[4], cur = vals[5], diff = cur - prev;
   const cats = OUT().map(c => ({c, v: catSum(m, c)})).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
@@ -562,7 +562,7 @@ document.addEventListener('click', e => {
     if (!x.n) { toast('이름을 적어 주세요'); return; }
     const clean = {id:x.id || uid(), d:x.d, n:x.n, a:x.remind ? 0 : x.a};
     if (x.vary) clean.vary = 1; if (x.chk) clean.chk = 1; if (x.remind) clean.remind = 1;
-    const old = S.fixed.find(y => y.id === clean.id); if (old && old.off) clean.off = 1;
+    const old = S.fixed.find(y => y.id === clean.id);
     if (old) S.fixed[S.fixed.indexOf(old)] = clean; else S.fixed.push(clean);
     if (a === 'fsavepay') markPaid(clean, V.m); else save();
     toast(a === 'fsavepay' ? '저장하고 냈어요로 표시했어요' : '저장했어요'); V.scr = 'fixed';
@@ -576,7 +576,6 @@ document.addEventListener('click', e => {
     const x = S.fixed.find(y => y.id === b.dataset.id), dn = doneOf(V.m);
     if (dn[x.id]) { if (!confirm('「' + x.n + '」 ' + (+V.m.slice(5)) + '월 냈어요를 취소할까요?')) return; unPaid(x.id, V.m); }
     else if (x.remind) { toast('알림만 있는 항목이에요'); return; }
-    else if (x.off) { toast('꺼 둔 항목이에요. 스위치를 먼저 켜 주세요'); return; }
     else if (x.vary) { V.fx = {...x}; V.scr = 'fxEdit'; toast('이번 달 금액을 확인하고 「냈어요로 표시」를 눌러 주세요'); }
     else { markPaid(x, V.m); toast('「' + x.n + '」 냈어요 (' + won(x.a) + '원)'); }
   }

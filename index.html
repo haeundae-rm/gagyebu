@@ -72,6 +72,7 @@ textarea{width:100%;min-height:96px;border:1px solid var(--ln);border-radius:10p
 .e:last-child{border-bottom:0}
 .e input,.add input{width:100%;border:1px solid var(--ln);border-radius:6px;padding:6px;font:inherit;font-size:14px;text-align:right;background:#fff}
 .r{text-align:right}
+.bal{display:flex;flex-direction:column;align-items:flex-end;flex:0 0 128px;padding-bottom:20px}.bal label{display:flex;align-items:baseline;gap:6px;margin-top:4px}.bal label b{font-size:18px;width:12px;text-align:center}.bal input{all:unset;width:104px;box-sizing:border-box;text-align:right;font-size:18px;font-weight:700;border-bottom:1px dashed #C9C1B4;padding:2px 0}.bal input:focus{border-bottom-style:solid;border-bottom-color:currentColor}
 .e.e4{grid-template-columns:1fr 76px 76px 26px;gap:6px}.xdel{all:unset;cursor:pointer;width:26px;height:30px;display:flex;align-items:center;justify-content:center;color:#B8AFA3;font-size:18px}.xdel:active{color:var(--ac)}
 .e input.ei{border:0;border-radius:0;background:transparent;padding:4px 0;font-size:14px;font-family:'Noto Serif KR',serif;color:var(--ink);min-width:0}.e input.en{text-align:left;font-family:inherit;font-size:13px}.e input.ei:focus{outline:none;border-bottom:1px solid var(--ink)}.cd input.ei[data-b="on"]{field-sizing:content;min-width:2ch;width:auto;font-family:'Noto Serif KR',serif;border:0;background:transparent;font-size:14px;text-align:right;padding:2px 0;color:var(--ink)}.addrow{all:unset;cursor:pointer;display:block;padding:10px 0 4px;font-size:13px;color:var(--ac)}
 .chart{display:flex;align-items:flex-end;justify-content:space-between;height:140px;border-bottom:1px solid var(--ln);position:relative;margin-top:22px;padding:0 6px}
@@ -97,7 +98,7 @@ input[type=checkbox]{accent-color:var(--ink)}
 <div id="app"></div>
 <script type="module">
 const K = 'gagyebu.v1';
-const APPV = '2026.12.06-18';
+const APPV = '2026.12.07-1';
 // 새 버전이 올라오면 저절로 새로 불러오기 (GitHub 주소는 10분까지 예전 화면을 기억함)
 async function checkVer() {
   try {
@@ -244,6 +245,9 @@ const offT = () => S.off.reduce((t, o) => t + o.a, 0);
 const offItemUsed = (m, o) => catSum(m, o.cat === '여유' ? '기타' : o.cat);
 const offUsed = m => S.off.reduce((t, o) => t + offItemUsed(m, o), 0);
 const doneOf = m => S.done[m] || {};
+const man = n => (Math.round(n / 1000) / 10).toLocaleString('ko-KR') + '만';
+const fixT = () => S.fixed.filter(f => !f.remind).reduce((t, f) => t + f.a, 0);
+const monthPlan = m => fixT() + S.on.a + offT();
 const fixedLeft = m => S.fixed.filter(f => !f.remind && !doneOf(m)[f.id]).reduce((t, f) => t + f.a, 0);
 const fixedSorted = () => [...S.fixed].sort((a, b) => (a.d || 99) - (b.d || 99));
 const byDate = (a, b) => b.date.localeCompare(a.date) || (b.t || 0) - (a.t || 0);
@@ -275,8 +279,11 @@ function home() {
   const up = fixedSorted().filter(f => f.d > 0 && !dn[f.id] && (!isCur || f.d >= td)).slice(0, 3);
   const rec = inM(m).sort(byDate).slice(0, 5);
   return `${mnav(mLabel(m))}<button class="ib" data-a="go" data-s="more" aria-label="설정" style="font-size:18px">⋯</button></div>
-  <div class="mu" style="font-size:14px;margin-top:12px">이번 달 쓴 돈</div>
-  <div class="sr big">${won(monthOut(m))}<span style="font-size:20px;margin-left:4px">원</span></div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:12px">
+  <div style="min-width:0"><div class="mu" style="font-size:14px">이번 달 쓴 돈</div>
+  <div class="sr big">${won(monthPlan(m))}<span style="font-size:18px;margin-left:3px">원</span></div>
+  <div class="sub" style="margin-top:-2px;word-break:keep-all">고정 ${man(fixT())}&nbsp;· 온라인&nbsp;${man(S.on.a)}&nbsp;· 오프라인&nbsp;${man(offT())}</div></div>
+  <div class="bal"><span class="mu" style="font-size:14px">잔액</span>${[['p', '+', '#3F6B4F', '남은 금액'], ['n', '−', 'var(--ac)', '모자란 금액']].map(([k, sg, c, lb]) => { const v = ((S.bal || {})[m] || {})[k]; return `<label style="color:${c}"><b>${sg}</b><input class="sr" inputmode="numeric" autocomplete="off" data-bal="${k}" value="${v ? won(v) : ''}" aria-label="${lb}" style="color:${c}"></label>`; }).join('')}</div></div>
   <div class="two"><div><div class="incr" style="margin-top:0"><span>수입</span><span id="incT" class="incv">${won(monthIn(m))}</span><span class="incw">원</span></div>${S.income.map((c, i) => { const v = tot(inM(m).filter(e => e.kind === 'in' && e.cat === c)); return `<div class="incr"><input class="incn" autocomplete="off" data-incn="${i}" value="${esc(c)}" aria-label="수입 이름"><input inputmode="numeric" autocomplete="off" data-inc="${i}" value="${v ? won(v) : ''}" placeholder="0" aria-label="${esc(c)} 수입"><span class="incw">원</span></div>`; }).join('')}</div><div><div class="sub">고정 지출 남은 것</div><div class="sr" style="color:var(--ac)">${won(fixedLeft(m))}원</div></div></div>
   <div class="sec"><b>생활비 예산</b><button class="lnk" data-a="go" data-s="budget">자세히 ›</button></div>
   ${env(S.on.n, catSum(m, '쿠팡'), S.on.a)}${env('오프라인', offUsed(m), offT())}
@@ -512,11 +519,12 @@ function parseSms(t) {
 
 document.addEventListener('input', e => {
   if (e.target.dataset.inc) { const t = e.target, v = num(t.value); t.value = v ? won(v) : ''; clearTimeout(incTm); incTm = setTimeout(() => setInc(+t.dataset.inc, v), 500); return; }
-  if (e.target.id === 'amt' || e.target.dataset.b || e.target.id === 'na' || e.target.id === 'nam' || e.target.id === 'xa') {
+  if (e.target.id === 'amt' || e.target.dataset.bal || e.target.dataset.b || e.target.id === 'na' || e.target.id === 'nam' || e.target.id === 'xa') {
     const v = num(e.target.value); e.target.value = v ? won(v) : '';
   }
 });
 document.addEventListener('change', e => {
+  if (e.target.dataset.bal) { S.bal = S.bal || {}; const m = V.m, o = typeof S.bal[m] === 'object' && S.bal[m] ? S.bal[m] : {}; const v = num(e.target.value); if (v) o[e.target.dataset.bal] = v; else delete o[e.target.dataset.bal]; if (Object.keys(o).length) S.bal[m] = o; else delete S.bal[m]; save(); return; }
   if (e.target.dataset.incn) {
     const i = +e.target.dataset.incn, old = S.income[i], v = e.target.value.trim();
     if (!v || S.income.includes(v)) { e.target.value = old; if (v && v !== old) toast('같은 이름이 있어요'); return; }
